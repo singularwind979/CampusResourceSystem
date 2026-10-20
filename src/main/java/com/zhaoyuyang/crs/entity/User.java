@@ -1,0 +1,88 @@
+package com.zhaoyuyang.crs.entity;
+
+import java.time.LocalDateTime;
+
+/**
+ * User entity.
+ * Represents a user in the system.
+ * Includes username, password, role, and register time.
+ * Provides methods for setting and getting user information.
+ * Also includes a constructor for creating a new user.
+ * Includes a toString method for printing user information.
+ */
+public class User {
+
+    /**
+     * Fields of the user.
+     */
+    private String username;
+    private String password;
+    private String role;
+    private LocalDateTime registerTime;
+
+    /**
+     * Default constructor with no parameters.
+     */
+    public User() {
+    }
+
+    /**
+     * Constructor with parameters.
+     * @param username the username of the user
+     * @param password the password of the user
+     * @param role the role of the user
+     * @param registerTime the register time of the user
+     */
+    public User(String username, String password, String role, LocalDateTime registerTime) {
+        this.username = username;
+        this.password = password;
+        this.role = role;
+        this.registerTime = registerTime;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
+    public LocalDateTime getRegisterTime() {
+        return registerTime;
+    }
+
+    public void setRegisterTime(LocalDateTime registerTime) {
+        this.registerTime = registerTime;
+    }
+
+    /**
+     * Returns a string representation of the user (password excluded for security).
+     * @return a string in the format: "User{username='...', role=..., registerTime=...}"
+     */
+    @Override
+    public String toString() {
+        return "User{" +
+                "username='" + username + '\'' +
+                ", role=" + role +
+                ", registerTime=" + registerTime +
+                '}';
+    }
+
+}

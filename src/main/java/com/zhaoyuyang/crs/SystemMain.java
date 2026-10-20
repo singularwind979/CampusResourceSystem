@@ -1,6 +1,10 @@
 package com.zhaoyuyang.crs;
 
-import java.util.HashMap;
+import com.zhaoyuyang.crs.entity.User;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Scanner;
 
@@ -18,7 +22,7 @@ public class SystemMain {
    private static final String MENU = "0. Exit\n1. Login\n2. Register";
 
     /** User accounts. */
-    private static final HashMap<String, String> users = new HashMap<>();
+    private static final List<User> users = new ArrayList<>();
 
     /** Singleton Scanner for handling System.in. */
     private static final Scanner scanner = new Scanner(System.in);
@@ -45,23 +49,28 @@ public class SystemMain {
 
     /**
      * Check if the username exists.
-     * A username exists if the username is in the users HashMap as a key.
+     * A username exists if the username is in the users' collection.
      * @param username the username to check
      * @return boolean true if the username exists, false otherwise
      */
     private static boolean isExistUsername(String username) {
-        return users.containsKey(username);
+        return users.stream()
+                .anyMatch(user ->
+                        Objects.equals(user.getUsername(), username));
     }
 
     /**
      * Check if the account is correct.
-     * An account is correct if the username and password match the account in the users HashMap.
+     * An account is correct if the username and password match the account in the users' collection.
      * @param username the username to check
      * @param password the password to check
      * @return boolean true if the account is correct, false otherwise
      */
     private static boolean isCorrectAccount(String username, String password) {
-        return Objects.equals(users.get(username), password);
+        return users.stream()
+                .anyMatch(user ->
+                        Objects.equals(user.getUsername(), username)
+                        && Objects.equals(user.getPassword(), password));
     }
 
     /**
@@ -125,12 +134,16 @@ public class SystemMain {
 
         System.out.println("Password match username.");
         System.out.println("Login successful.");
+        System.out.println("User information: " + users.stream()
+                .filter(user -> Objects.equals(user.getUsername(), username))
+                .findFirst()
+                .orElse(null));
     }
     /**
      * Register the user.
      * Prompt the user for a valid username and password.
      * If the username already exists, the user is informed of the error.
-     * If not, the user is registered and the password is stored in the users HashMap.
+     * If not, the user is registered and the User object is stored in the users' collection.
      */
     private static void register() {
         System.out.println("Register: please enter your username and password.");
@@ -142,10 +155,11 @@ public class SystemMain {
         }
 
         String password = getValidPasswordInput();
-        users.put(username, password);
+        users.add(new User(username, password, "student", LocalDateTime.now()));
 
         System.out.println("Username and password are valid.");
         System.out.println("Register successful.");
+        System.out.println("User information: " + users.get(users.size() - 1));
     }
 
     /**
