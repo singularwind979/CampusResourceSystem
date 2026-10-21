@@ -2,6 +2,7 @@ package com.zhaoyuyang.crs;
 
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.util.UserSerializer;
+import com.zhaoyuyang.crs.exception.*;
 import com.zhaoyuyang.crs.util.FileUtil;
 
 import java.nio.file.Path;
@@ -33,23 +34,29 @@ public class SystemMain {
     private static final List<User> users = FileUtil.loadAllData(USER_PATH, UserSerializer.INSTANCE);
 
     /**
-     * Check if the password is valid.
-     * A valid password must be not null and at least 6 characters long.
-     * @param password the password to check
-     * @return boolean true if the password is valid, false otherwise
-     */
-    private static boolean isValidPassword(String password) {
-        return password != null && password.length() >= 6;
-    }
-
-    /**
      * Check if the username is valid.
      * A valid username must be not null and at least 4 characters long.
      * @param username the username to check
      * @return boolean true if the username is valid, false otherwise
      */
     private static boolean isValidUsername(String username) {
-        return username != null && username.length() >= 3;
+        if(username == null || username.isEmpty()) {
+            throw new ParameterEmptyException("Username is empty.");
+        }
+        return username.length() >= 3;
+    }
+
+    /**
+     * Check if the password is valid.
+     * A valid password must be not null and at least 6 characters long.
+     * @param password the password to check
+     * @return boolean true if the password is valid, false otherwise
+     */
+    private static boolean isValidPassword(String password) {
+        if(password == null || password.isEmpty()) {
+            throw new ParameterEmptyException("Password is empty.");
+        }
+        return password.length() >= 6;
     }
 
     /**
@@ -98,7 +105,6 @@ public class SystemMain {
             if(isValidUsername(username)) {
                 return username;
             }
-            System.out.println("Username is invalid.");
         }
     }
 
@@ -112,7 +118,6 @@ public class SystemMain {
             if(isValidPassword(password)) {
                 return password;
             }
-            System.out.println("Password is invalid.");
         }
     }
 
@@ -128,15 +133,13 @@ public class SystemMain {
         // --- Login username ---
         String username = getValidUsernameInput();
         if(!isExistUsername(username)) {
-            System.out.println("Username not found.");
-            return;
+            throw new UserNotFoundException("Username " + username + " not found.");
         }
 
         // --- Login password ---
         String password = getValidPasswordInput();
         if(!isCorrectAccount(username, password)) {
-            System.out.println("Password not match username.");
-            return;
+            throw new PasswordMismatchException("Password not match username " + username + ".");
         }
 
         // --- Login successful ---
@@ -160,8 +163,7 @@ public class SystemMain {
         // --- Register username ---
         String username = getValidUsernameInput();
         if(isExistUsername(username)) {
-            System.out.println("Username already exists.");
-            return;
+            throw new UserAlreadyExistsException("Username " + username + " already exists.");
         }
 
         // --- Register password ---
@@ -177,6 +179,34 @@ public class SystemMain {
     }
 
     /**
+     * Login the user multiple times.
+     * @param times the number of times to login
+     */
+    private static void login(int times) {
+        for (int i = 0; i < times; i++) {
+            try {
+                login();
+            } catch (BusinessException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Register the user multiple times.
+     * @param times the number of times to register
+     */
+    private static void register(int times) {
+        for (int i = 0; i < times; i++) {
+            try {
+                register();
+            } catch (BusinessException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
+    /**
      * Application entry point.
      *
      * @param args command-line arguments
@@ -188,14 +218,18 @@ public class SystemMain {
         System.out.println("=====================================");
 
         // --- Main menu loop ---
-        while(true) {
-            String choice = prompt("Menu:\n" + MENU + "\nPlease enter your choice: ");
-            switch (choice) {
-                case "0": return;
-                case "1": login(); break;
-                case "2": register(); break;
-                default: System.out.println("Invalid choice.");
+        try {
+            while(true) {
+                String choice = prompt("Menu:\n" + MENU + "\nPlease enter your choice: ");
+                switch (choice) {
+                    case "0": return;
+                    case "1": login(3); break;
+                    case "2": register(3); break;
+                    default: System.out.println("Invalid choice.");
+                }
             }
+        } catch (BusinessException e) {
+            System.out.println(e.getMessage());
         }
     }
 }
