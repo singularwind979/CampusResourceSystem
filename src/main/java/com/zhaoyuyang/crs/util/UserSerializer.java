@@ -1,0 +1,41 @@
+package com.zhaoyuyang.crs.util;
+
+import com.zhaoyuyang.crs.entity.User;
+
+import java.time.LocalDateTime;
+
+/**
+ * UserSerializer enum singleton for serializing and deserializing User objects to strings.
+ */
+public enum UserSerializer implements Serializer<User> {
+    /** The singleton instance of the UserSerializer.*/
+    INSTANCE;
+
+    /**
+     * Serialize the User object to a string format.
+     * @param obj the object to serialize
+     * @return the serialized string representation of the object
+     */
+    @Override
+    public String serialize(User obj) {
+        return obj.getUsername() + "|"
+                + obj.getPassword() + "|"
+                + obj.getRole() + "|"
+                + obj.getRegisterTime().toString();
+    }
+
+    /**
+     * Deserialize the string representation of the User object.
+     * @param line the serialized string representation of the object
+     * @return the deserialized User object
+     */
+    @Override
+    public User deserialize(String line) {
+        String[] parts = line.split("\\|");
+        String username = parts[0];
+        String password = parts[1];
+        String role = parts[2];
+        LocalDateTime registerTime = LocalDateTime.parse(parts[3]);
+        return new User(username, password, role, registerTime);
+    }
+}

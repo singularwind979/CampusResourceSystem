@@ -11,7 +11,6 @@ import java.time.LocalDateTime;
  * Includes a toString method for printing user information.
  */
 public class User {
-
     /**
      * Fields of the user.
      */
@@ -84,5 +83,4 @@ public class User {
                 ", registerTime=" + registerTime +
                 '}';
     }
-
 }

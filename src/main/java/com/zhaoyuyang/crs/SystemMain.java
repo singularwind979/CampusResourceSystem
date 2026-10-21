@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs;
 
 import com.zhaoyuyang.crs.entity.User;
+import com.zhaoyuyang.crs.util.UserSerializer;
+import com.zhaoyuyang.crs.util.FileUtil;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Scanner;
 
@@ -14,18 +17,20 @@ import java.util.Scanner;
  * authentication flow via a console-based login.
  */
 public class SystemMain {
-
     /** System name displayed at startup. */
     private static final String SYSTEM_NAME = "Campus Resource System";
 
     /** Main menu options. */
    private static final String MENU = "0. Exit\n1. Login\n2. Register";
 
-    /** User accounts. */
-    private static final List<User> users = new ArrayList<>();
-
     /** Singleton Scanner for handling System.in. */
     private static final Scanner scanner = new Scanner(System.in);
+
+    /** User data path. */
+    private static final Path USER_PATH = Paths.get("data/user.txt");
+
+    /** User accounts. */
+    private static final List<User> users = FileUtil.loadAllData(USER_PATH, UserSerializer.INSTANCE);
 
     /**
      * Check if the password is valid.
@@ -120,18 +125,21 @@ public class SystemMain {
     private static void login() {
         System.out.println("Login: please enter your username and password.");
 
+        // --- Login username ---
         String username = getValidUsernameInput();
         if(!isExistUsername(username)) {
             System.out.println("Username not found.");
             return;
         }
 
+        // --- Login password ---
         String password = getValidPasswordInput();
         if(!isCorrectAccount(username, password)) {
             System.out.println("Password not match username.");
             return;
         }
 
+        // --- Login successful ---
         System.out.println("Password match username.");
         System.out.println("Login successful.");
         System.out.println("User information: " + users.stream()
@@ -139,6 +147,7 @@ public class SystemMain {
                 .findFirst()
                 .orElse(null));
     }
+
     /**
      * Register the user.
      * Prompt the user for a valid username and password.
@@ -148,18 +157,23 @@ public class SystemMain {
     private static void register() {
         System.out.println("Register: please enter your username and password.");
 
+        // --- Register username ---
         String username = getValidUsernameInput();
         if(isExistUsername(username)) {
             System.out.println("Username already exists.");
             return;
         }
 
+        // --- Register password ---
         String password = getValidPasswordInput();
-        users.add(new User(username, password, "student", LocalDateTime.now()));
+        User newUser = new User(username, password, "student", LocalDateTime.now());
+        users.add(newUser);
+        FileUtil.saveData(USER_PATH, newUser, UserSerializer.INSTANCE);
 
+        // --- Register successful ---
         System.out.println("Username and password are valid.");
         System.out.println("Register successful.");
-        System.out.println("User information: " + users.get(users.size() - 1));
+        System.out.println("User information: " + newUser);
     }
 
     /**
