@@ -24,7 +24,7 @@ public final class FileUtil {
     /**
      * Ensures the file exists.
      * If the file does not exist, it is created.
-     * @param filePath The path to the file to ensure.
+     * @param filePath the path to the file to ensure
      */
     private static void ensureFileExists(Path filePath) {
         if (!Files.exists(filePath)) {
@@ -39,9 +39,9 @@ public final class FileUtil {
 
     /**
      * Loads all the data from the file.
-     * @param filePath The path to the file to load from.
-     * @param serializer The serializer to use for deserialization.
-     * @return A list of T objects.
+     * @param filePath the path to the file to load from
+     * @param serializer the serializer to use for deserialization
+     * @return a list of T objects
      */
     public static <T> List<T> loadAllData(Path filePath, Serializer<T> serializer) {
         ensureFileExists(filePath);
@@ -64,9 +64,9 @@ public final class FileUtil {
 
     /**
      * Saves the data to the file.
-     * @param filePath The path to the file to save to.
-     * @param data The T object to save.
-     * @param serializer The serializer to use for serialization.
+     * @param filePath the path to the file to save to
+     * @param data the T object to save
+     * @param serializer the serializer to use for serialization
      */
     public static <T> void saveData(Path filePath, T data, Serializer<T> serializer) {
         ensureFileExists(filePath);
@@ -78,6 +78,29 @@ public final class FileUtil {
                 StandardOpenOption.APPEND)) {
             writer.write(serializer.serialize(data));
             writer.newLine();
+        } catch (IOException e) {
+            System.err.println("Failed to save data: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Saves all the data to the file.
+     * @param filePath the path to the file to save to
+     * @param data the list of T objects to save
+     * @param serializer the serializer to use for serialization
+     */
+    public static <T> void saveAllData(Path filePath, List<T> data, Serializer<T> serializer) {
+        ensureFileExists(filePath);
+
+        // try-with-resources to ensure file is closed after writing
+        try (BufferedWriter writer = Files.newBufferedWriter(filePath,
+                StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING)) {
+            for (T item : data) {
+                writer.write(serializer.serialize(item));
+                writer.newLine();
+            }
         } catch (IOException e) {
             System.err.println("Failed to save data: " + e.getMessage());
         }

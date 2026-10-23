@@ -1,6 +1,7 @@
 package com.zhaoyuyang.crs.util;
 
 import com.zhaoyuyang.crs.entity.User;
+import com.zhaoyuyang.crs.entity.UserRole;
 
 import java.time.LocalDateTime;
 
@@ -20,7 +21,7 @@ public enum UserSerializer implements Serializer<User> {
     public String serialize(User obj) {
         return obj.getUsername() + "|"
                 + obj.getPassword() + "|"
-                + obj.getRole() + "|"
+                + obj.getRole().name() + "|"
                 + obj.getRegisterTime().toString();
     }
 
@@ -34,7 +35,7 @@ public enum UserSerializer implements Serializer<User> {
         String[] parts = line.split("\\|");
         String username = parts[0];
         String password = parts[1];
-        String role = parts[2];
+        UserRole role = UserRole.valueOf(parts[2].toUpperCase());
         LocalDateTime registerTime = LocalDateTime.parse(parts[3]);
         return new User(username, password, role, registerTime);
     }

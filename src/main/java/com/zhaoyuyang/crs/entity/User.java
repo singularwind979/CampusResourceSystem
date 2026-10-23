@@ -16,7 +16,7 @@ public class User {
      */
     private String username;
     private String password;
-    private String role;
+    private UserRole role;
     private LocalDateTime registerTime;
 
     /**
@@ -32,7 +32,7 @@ public class User {
      * @param role the role of the user
      * @param registerTime the register time of the user
      */
-    public User(String username, String password, String role, LocalDateTime registerTime) {
+    public User(String username, String password, UserRole role, LocalDateTime registerTime) {
         this.username = username;
         this.password = password;
         this.role = role;
@@ -55,11 +55,11 @@ public class User {
         this.password = password;
     }
 
-    public String getRole() {
+public UserRole getRole() {
         return role;
     }
 
-    public void setRole(String role) {
+    public void setRole(UserRole role) {
         this.role = role;
     }
 
