@@ -1,6 +1,10 @@
 package com.zhaoyuyang.crs.manager;
 
-import com.zhaoyuyang.crs.entity.*;
+import com.zhaoyuyang.crs.entity.CampusResource;
+import com.zhaoyuyang.crs.entity.ResourceStatus;
+import com.zhaoyuyang.crs.entity.ResourceType;
+import com.zhaoyuyang.crs.entity.Result;
+import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.exception.*;
 import com.zhaoyuyang.crs.util.CampusResourceSerializer;
 import com.zhaoyuyang.crs.util.FileUtil;
@@ -40,25 +44,52 @@ public final class ResourceManager {
                 .orElse(0);
     }
 
-    public static CampusResource findResourceById(int id) {
+    /**
+     * Looks up a resource by id.
+     * @param id the resource id to search for
+     * @return Result containing the CampusResource, or Result.fail if not found
+     */
+    public static Result<CampusResource> findResourceById(int id) {
         return campusResources.stream()
                 .filter(r -> Objects.equals(r.getId(), id))
                 .findFirst()
-                .orElse(null);
+                .map(Result::success)
+                .orElseGet(() -> Result.fail("Resource id " + id + " not found"));
     }
 
-    public static List<CampusResource> getAllResources(User user) {
+    /**
+     * Returns a defensive copy of every resource (admin-only).
+     * @param user the requesting user
+     * @return Result containing the list of all resources
+     * @throws PermissionDeniedException if the user is not an admin
+     */
+    public static Result<List<CampusResource>> getAllResources(User user) {
         requireAdmin(user);
-        return new ArrayList<>(campusResources);
+        return Result.success(new ArrayList<>(campusResources));
     }
 
-    public static List<CampusResource> getAllResourcesByStatus(ResourceStatus status) {
-        return campusResources.stream()
+    /**
+     * Returns all resources matching the given status.
+     * Students use this to see only AVAILABLE resources.
+     * @param status the status to filter by
+     * @return Result containing a list of matching resources
+     */
+    public static Result<List<CampusResource>> getAllResourcesByStatus(ResourceStatus status) {
+        return Result.success(campusResources.stream()
                 .filter(r -> Objects.equals(r.getStatus(), status))
-                .collect(Collectors.toList());
+                .collect(Collectors.toList()));
     }
 
-    public static void addResource(User user, CampusResource newResource) {
+    /**
+     * Adds a new resource and persists the updated list to disk.
+     * @param user       the requesting user (must be admin)
+     * @param newResource the resource to add (id, name, type, location must be set)
+     * @return Result indicating success
+     * @throws PermissionDeniedException    if the user is not an admin
+     * @throws ParameterEmptyException      if user or newResource is null, or required fields are null/blank
+     * @throws ResourceAlreadyExistsException if a resource with the same id already exists
+     */
+    public static Result<Void> addResource(User user, CampusResource newResource) {
         requireNonNull(user, "User");
         requireNonNull(newResource, "Resource");
         requireNonNull(newResource.getType(), "Resource type");
@@ -69,23 +100,44 @@ public final class ResourceManager {
         newResource.setStatus(ResourceStatus.AVAILABLE);
         campusResources.add(newResource);
         persistResource();
+        return Result.success("Resource added successfully");
     }
 
-    public static void updateResource(User user, CampusResource resource) {
+    /**
+     * Validates and persists a resource that was mutated by the caller.
+     * @param user     the requesting user (must be admin)
+     * @param resource the mutated resource (must exist in the list)
+     * @return Result indicating success
+     * @throws PermissionDeniedException if the user is not an admin
+     * @throws ParameterEmptyException   if user or resource is null
+     * @throws ResourceNotFoundException if no resource with the given id exists
+     */
+    public static Result<Void> updateResource(User user, CampusResource resource) {
         requireNonNull(user, "User");
         requireNonNull(resource, "Resource");
         requireAdmin(user);
         requireResourceExists(resource.getId());
         persistResource();
+        return Result.success("Resource updated successfully");
     }
 
-    public static void deleteResource(User user, int id) {
+    /**
+     * Removes a resource by id and persists the updated list to disk.
+     * @param user the requesting user (must be admin)
+     * @param id   the id of the resource to delete
+     * @return Result indicating success
+     * @throws PermissionDeniedException if the user is not an admin
+     * @throws ParameterEmptyException   if user is null
+     * @throws ResourceNotFoundException if no resource with the given id exists
+     */
+    public static Result<Void> deleteResource(User user, int id) {
         requireNonNull(user, "User");
         requireAdmin(user);
         requireResourceExists(id);
         requireResourceNotOccupied(id);
         campusResources.removeIf(r -> r.getId() == id);
         persistResource();
+        return Result.success("Resource deleted successfully");
     }
 
     private static void requireAdmin(User user) {
@@ -95,19 +147,19 @@ public final class ResourceManager {
     }
 
     private static void requireResourceExists(int id) {
-        if (findResourceById(id) == null) {
+        if (findResourceById(id).isFail()) {
             throw new ResourceNotFoundException("Resource id " + id + " not found");
         }
     }
 
     private static void requireResourceNotExists(int id) {
-        if (findResourceById(id) != null) {
+        if (findResourceById(id).isSuccess()) {
             throw new ResourceAlreadyExistsException("Resource id " + id + " already exists");
         }
     }
 
     private static void requireResourceNotOccupied(int id) {
-        if (findResourceById(id).getStatus() == ResourceStatus.OCCUPIED) {
+        if (findResourceById(id).getData().getStatus() == ResourceStatus.OCCUPIED) {
             throw new ResourceOccupiedException("Resource id " + id + " is occupied");
         }
     }

@@ -1,5 +1,6 @@
 package com.zhaoyuyang.crs.menu;
 
+import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.entity.UserRole;
 import com.zhaoyuyang.crs.exception.BusinessException;
@@ -54,10 +55,11 @@ public class MainMenu {
      */
     public static void loginMenu() {
         System.out.println("Login Menu:");
-        User user = UserManager.login(
+        Result<User> result = UserManager.login(
                 getValidUsernameInput(),
                 getValidPasswordInput());
-        System.out.println("Login successful. Welcome " + user.getUsername() + ".");
+        User user = result.getData();
+        System.out.println(result.getMessage() + " Welcome " + user.getUsername() + ".");
         if (UserManager.isAdmin(user)) {
             AdminMenu.adminMenu(user);
         } else if (UserManager.isStudent(user)) {
@@ -70,11 +72,12 @@ public class MainMenu {
      */
     public static void registerMenu() {
         System.out.println("Register Menu:");
-        User newUser = UserManager.register(
+        Result<User> result = UserManager.register(
                 getValidUsernameInput(),
                 PromptUtil.promptEnum("Please enter your role: ", UserRole.class),
                 getValidPasswordInput());
-        System.out.println("Register successful. Welcome " + newUser.getUsername() + ".");
+        User newUser = result.getData();
+        System.out.println(result.getMessage() + " Welcome " + newUser.getUsername() + ".");
     }
 
     /**

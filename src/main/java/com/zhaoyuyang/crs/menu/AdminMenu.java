@@ -3,6 +3,7 @@ package com.zhaoyuyang.crs.menu;
 import com.zhaoyuyang.crs.entity.CampusResource;
 import com.zhaoyuyang.crs.entity.ResourceStatus;
 import com.zhaoyuyang.crs.entity.ResourceType;
+import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.exception.BusinessException;
 import com.zhaoyuyang.crs.manager.ResourceManager;
@@ -78,7 +79,7 @@ public class AdminMenu {
      */
     private static void listAllResourcesMenu(User user) {
         System.out.println("List All Resources Menu:");
-        ResourceManager.getAllResources(user).forEach(System.out::println);
+        ResourceManager.getAllResources(user).getData().forEach(System.out::println);
         System.out.println("List all resources completed.");
     }
 
@@ -89,15 +90,20 @@ public class AdminMenu {
     private static void updateResourceMenu(User user) {
         System.out.println("Update Resource Menu:");
         int id = PromptUtil.promptInt("Please enter the resource id: ");
-        CampusResource resource = ResourceManager.findResourceById(id);
+        Result<CampusResource> result = ResourceManager.findResourceById(id);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
+        CampusResource resource = result.getData();
         boolean modified = false;
         while (true) {
             int choice = getValidUpdateChoiceInput();
             switch (choice) {
                 case 0:
                     if (modified) {
-                        ResourceManager.updateResource(user, resource);
-                        System.out.println("Resource updated successfully.");
+                        Result<Void> updateResult = ResourceManager.updateResource(user, resource);
+                        System.out.println(updateResult.getMessage());
                     }
                     return;
                 case 1:
@@ -118,9 +124,11 @@ public class AdminMenu {
                     break;
                 case 4:
                     resource.setLocation(getValidResourceLocationInput());
+                    modified = true;
                     break;
                 case 5:
                     resource.setDescription(getValidResourceDescriptionInput());
+                    modified = true;
                     break;
             }
         }
@@ -138,11 +146,11 @@ public class AdminMenu {
         resource.setType(
                 PromptUtil.promptEnum("Please enter the resource type(classroom/lab/equipment/venue): ",
                         ResourceType.class));
-        resource.setStatus(ResourceStatus.AVAILABLE);
+resource.setStatus(ResourceStatus.AVAILABLE);
         resource.setLocation(getValidResourceLocationInput());
         resource.setDescription(getValidResourceDescriptionInput());
-        ResourceManager.addResource(user, resource);
-        System.out.println("Resource added successfully.");
+        Result<Void> result = ResourceManager.addResource(user, resource);
+        System.out.println(result.getMessage());
     }
 
     /**
@@ -152,8 +160,8 @@ public class AdminMenu {
     private static void deleteResourceMenu(User user) {
         System.out.println("Delete Resource Menu:");
         int id = PromptUtil.promptInt("Please enter the resource id: ");
-        ResourceManager.deleteResource(user, id);
-        System.out.println("Resource deleted successfully.");
+        Result<Void> result = ResourceManager.deleteResource(user, id);
+        System.out.println(result.getMessage());
     }
 
     /**
