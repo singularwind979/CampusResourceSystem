@@ -2,7 +2,6 @@ package com.zhaoyuyang.crs.manager;
 
 import com.zhaoyuyang.crs.entity.CampusResource;
 import com.zhaoyuyang.crs.entity.ResourceStatus;
-import com.zhaoyuyang.crs.entity.ResourceType;
 import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.exception.*;
@@ -11,7 +10,7 @@ import com.zhaoyuyang.crs.util.FileUtil;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -49,7 +48,7 @@ public final class ResourceManager {
      * @param id the resource id to search for
      * @return Result containing the CampusResource, or Result.fail if not found
      */
-    public static Result<CampusResource> findResourceById(int id) {
+public static Result<CampusResource> findResourceById(int id) {
         return campusResources.stream()
                 .filter(r -> Objects.equals(r.getId(), id))
                 .findFirst()
@@ -65,7 +64,9 @@ public final class ResourceManager {
      */
     public static Result<List<CampusResource>> getAllResources(User user) {
         requireAdmin(user);
-        return Result.success(new ArrayList<>(campusResources));
+        return Result.success(campusResources.stream()
+                .sorted(Comparator.comparing(CampusResource::getId))
+                .collect(Collectors.toList()));
     }
 
     /**
@@ -77,6 +78,7 @@ public final class ResourceManager {
     public static Result<List<CampusResource>> getAllResourcesByStatus(ResourceStatus status) {
         return Result.success(campusResources.stream()
                 .filter(r -> Objects.equals(r.getStatus(), status))
+                .sorted(Comparator.comparing(CampusResource::getId))
                 .collect(Collectors.toList()));
     }
 
@@ -176,6 +178,36 @@ public final class ResourceManager {
         }
     }
 
+/**
+     * Searches resources whose name contains the given keyword (case-insensitive),
+     * sorted by id ascending.
+     * @param keyword the search keyword
+     * @return Result containing the matched resources
+     */
+    public static Result<List<CampusResource>> searchResourcesByName(String keyword) {
+        return Result.success(campusResources.stream()
+                .filter(r -> r.getName().toLowerCase().contains(keyword.toLowerCase()))
+                .sorted(Comparator.comparing(CampusResource::getId))
+                .collect(Collectors.toList()));
+    }
+
+    /**
+     * Searches available resources whose name contains the given keyword (case-insensitive),
+     * sorted by id ascending. Applies combined filtering on both status and name.
+     * @param keyword the search keyword
+     * @return Result containing the matched available resources
+     */
+    public static Result<List<CampusResource>> searchAvailableResourcesByName(String keyword) {
+        return Result.success(campusResources.stream()
+                .filter(r -> r.getStatus() == ResourceStatus.AVAILABLE
+                        && r.getName().toLowerCase().contains(keyword.toLowerCase()))
+                .sorted(Comparator.comparing(CampusResource::getId))
+                .collect(Collectors.toList()));
+    }
+
+    /**
+     * Persists the current list of resources to disk.
+     */
     private static void persistResource() {
         FileUtil.saveAllData(RESOURCE_PATH, campusResources, CampusResourceSerializer.INSTANCE);
     }

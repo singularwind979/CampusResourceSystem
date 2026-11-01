@@ -3,7 +3,7 @@ package com.zhaoyuyang.crs.util;
 /**
  * Serializer interface for serializing and deserializing strings.
  *
- * @param <T> the type of the object to be serialized and deserialized
+ * @param <T> the type of the object to serialized and deserialized
  */
 public interface Serializer<T> {
     /**

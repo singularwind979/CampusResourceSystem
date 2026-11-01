@@ -50,7 +50,7 @@ public class AdminMenu {
         System.out.println("Admin Menu:");
         while (true) {
             try {
-                int choice = getValidChoiceInput();
+                int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ", 0, 4);
                 switch (choice) {
                     case 0:
                         return;
@@ -98,7 +98,7 @@ public class AdminMenu {
         CampusResource resource = result.getData();
         boolean modified = false;
         while (true) {
-            int choice = getValidUpdateChoiceInput();
+            int choice = PromptUtil.promptInt(UPDATE_RESOURCE_MENU + "Please enter your choice: ", 0, 5);
             switch (choice) {
                 case 0:
                     if (modified) {
@@ -107,7 +107,8 @@ public class AdminMenu {
                     }
                     return;
                 case 1:
-                    resource.setName(getValidResourceNameInput());
+                    resource.setName(PromptUtil.promptValid("Please enter the resource name: ",
+                            ResourceManager::isValidResourceName, "Invalid resource name. Please enter again."));
                     modified = true;
                     break;
                 case 2:
@@ -123,11 +124,13 @@ public class AdminMenu {
                     modified = true;
                     break;
                 case 4:
-                    resource.setLocation(getValidResourceLocationInput());
+                    resource.setLocation(PromptUtil.promptValid("Please enter the resource location: ",
+                            ResourceManager::isValidResourceLocation, "Location cannot be empty. Please enter again."));
                     modified = true;
                     break;
                 case 5:
-                    resource.setDescription(getValidResourceDescriptionInput());
+                    resource.setDescription(PromptUtil.promptValid("Please enter the resource description: ",
+                            ResourceManager::isValidResourceDescription, "Description cannot be empty. Please enter again."));
                     modified = true;
                     break;
             }
@@ -142,13 +145,16 @@ public class AdminMenu {
         System.out.println("Add Resource Menu:");
         CampusResource resource = new CampusResource();
         resource.setId(ResourceManager.getMaxId() + 1);
-        resource.setName(getValidResourceNameInput());
+        resource.setName(PromptUtil.promptValid("Please enter the resource name: ",
+                ResourceManager::isValidResourceName, "Invalid resource name. Please enter again."));
         resource.setType(
                 PromptUtil.promptEnum("Please enter the resource type(classroom/lab/equipment/venue): ",
                         ResourceType.class));
 resource.setStatus(ResourceStatus.AVAILABLE);
-        resource.setLocation(getValidResourceLocationInput());
-        resource.setDescription(getValidResourceDescriptionInput());
+        resource.setLocation(PromptUtil.promptValid("Please enter the resource location: ",
+                ResourceManager::isValidResourceLocation, "Location cannot be empty. Please enter again."));
+        resource.setDescription(PromptUtil.promptValid("Please enter the resource description: ",
+                ResourceManager::isValidResourceDescription, "Description cannot be empty. Please enter again."));
         Result<Void> result = ResourceManager.addResource(user, resource);
         System.out.println(result.getMessage());
     }
@@ -164,76 +170,4 @@ resource.setStatus(ResourceStatus.AVAILABLE);
         System.out.println(result.getMessage());
     }
 
-    /**
-     * Get a valid resource name input from the user.
-     * @return the valid resource name
-     */
-    private static String getValidResourceNameInput() {
-        String resourceName;
-        while (true) {
-            resourceName = PromptUtil.prompt("Please enter the resource name: ");
-            if (ResourceManager.isValidResourceName(resourceName)) {
-                return resourceName;
-            }
-            System.out.println("Invalid resource name. Please enter again.");
-        }
-    }
-
-    /**
-     * Get a valid resource location input from the user.
-     * @return the valid resource location
-     */
-    private static String getValidResourceLocationInput() {
-        String location;
-        while (true) {
-            location = PromptUtil.prompt("Please enter the resource location: ");
-            if (ResourceManager.isValidResourceLocation(location)) {
-                return location;
-            }
-            System.out.println("Location cannot be empty. Please enter again.");
-        }
-    }
-
-    /**
-     * Get a valid resource description input from the user.
-     * @return the valid resource description
-     */
-    private static String getValidResourceDescriptionInput() {
-        String description;
-        while (true) {
-            description = PromptUtil.prompt("Please enter the resource description: ");
-            if (ResourceManager.isValidResourceDescription(description)) {
-                return description;
-            }
-            System.out.println("Description cannot be empty. Please enter again.");
-        }
-    }
-
-    /**
-     * Get a valid choice input from the admin menu.
-     * @return the valid choice
-     */
-    private static int getValidChoiceInput() {
-        while (true) {
-            int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ");
-            if (choice >= 0 && choice <= 4) {
-                return choice;
-            }
-            System.out.println("Invalid choice. Please enter between 0 and 4.");
-        }
-    }
-
-    /**
-     * Get a valid choice input from the update resource sub-menu.
-     * @return the valid choice
-     */
-    private static int getValidUpdateChoiceInput() {
-        while (true) {
-            int choice = PromptUtil.promptInt(UPDATE_RESOURCE_MENU + "Please enter your choice: ");
-            if (choice >= 0 && choice <= 5) {
-                return choice;
-            }
-            System.out.println("Invalid choice. Please enter between 0 and 5.");
-        }
-    }
 }

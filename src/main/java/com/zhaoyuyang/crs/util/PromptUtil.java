@@ -1,6 +1,7 @@
 package com.zhaoyuyang.crs.util;
 
 import java.util.Scanner;
+import java.util.function.Predicate;
 
 /**
  * PromptUtil class provides utility methods for console input prompting.
@@ -41,6 +42,23 @@ public final class PromptUtil {
     }
 
     /**
+     * Prompt the user for an integer input within [min, max].
+     * @param message the message to display
+     * @param min     the inclusive lower bound
+     * @param max     the inclusive upper bound
+     * @return the user's input within the valid range
+     */
+    public static int promptInt(String message, int min, int max) {
+        while (true) {
+            int value = promptInt(message);
+            if (value >= min && value <= max) {
+                return value;
+            }
+            System.out.println("Invalid choice. Please enter between " + min + " and " + max + ".");
+        }
+    }
+
+    /**
      * Prompt the user for an enum input.
      * @param message the message to display
      * @param enumType the enum type to parse
@@ -53,6 +71,24 @@ public final class PromptUtil {
             } catch (IllegalArgumentException e) {
                 System.out.println("Invalid input. Please enter a valid enum value.");
             }
+        }
+    }
+
+    /**
+     * Prompt the user for input and validate it using the given predicate.
+     * Repeats until the input satisfies the validator.
+     * @param promptMessage the message to display
+     * @param validator     the predicate to test the input against
+     * @param errorMessage  the message to display when validation fails
+     * @return the validated input
+     */
+    public static String promptValid(String promptMessage, Predicate<String> validator, String errorMessage) {
+        while (true) {
+            String input = prompt(promptMessage);
+            if (validator.test(input)) {
+                return input;
+            }
+            System.out.println(errorMessage);
         }
     }
 }

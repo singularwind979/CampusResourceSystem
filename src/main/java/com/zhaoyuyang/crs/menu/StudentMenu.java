@@ -31,7 +31,7 @@ public class StudentMenu {
         System.out.println("Student Menu:");
         while (true) {
             try {
-                int choice = getValidChoiceInput(STUDENT_MENU, 1);
+                int choice = PromptUtil.promptInt(STUDENT_MENU + "Please enter your choice: ", 0, 1);
                 switch (choice) {
                     case 0:
                         return;
@@ -54,20 +54,5 @@ public class StudentMenu {
                 .getData()
                 .forEach(System.out::println);
         System.out.println("List all available resources completed.");
-    }
-/**
-     * Get a valid choice input from the user.
-     * @param menu the menu to display
-     * @param maxChoice the maximum valid choice
-     * @return the valid choice
-     */
-    private static int getValidChoiceInput(String menu, int maxChoice) {
-        while (true) {
-            int choice = PromptUtil.promptInt(menu + "Please enter your choice: ");
-            if (choice >= 0 && choice <= maxChoice) {
-                return choice;
-            }
-            System.out.println("Invalid choice. Please enter between 0 and " + maxChoice + ".");
-        }
     }
 }
