@@ -1,5 +1,7 @@
 package com.zhaoyuyang.crs.util;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 import java.util.function.Predicate;
 
@@ -24,6 +26,24 @@ public final class PromptUtil {
     public static String prompt(String message) {
         System.out.print(message);
         return scanner.nextLine().trim();
+    }
+
+    /**
+     * Prompt the user for input and validate it using the given predicate.
+     * Repeats until the input satisfies the validator.
+     * @param promptMessage the message to display
+     * @param validator     the predicate to test the input against
+     * @param errorMessage  the message to display when validation fails
+     * @return the validated input
+     */
+    public static String promptValid(String promptMessage, Predicate<String> validator, String errorMessage) {
+        while (true) {
+            String input = prompt(promptMessage);
+            if (validator.test(input)) {
+                return input;
+            }
+            System.out.println(errorMessage);
+        }
     }
 
     /**
@@ -75,20 +95,19 @@ public final class PromptUtil {
     }
 
     /**
-     * Prompt the user for input and validate it using the given predicate.
-     * Repeats until the input satisfies the validator.
-     * @param promptMessage the message to display
-     * @param validator     the predicate to test the input against
-     * @param errorMessage  the message to display when validation fails
-     * @return the validated input
+     * Prompt the user for a LocalDateTime in ISO format (yyyy-MM-ddTHH:mm).
+     * Repeats until a valid date-time is entered.
+     *
+     * @param message the message to display
+     * @return the parsed LocalDateTime
      */
-    public static String promptValid(String promptMessage, Predicate<String> validator, String errorMessage) {
+    public static LocalDateTime promptDateTime(String message) {
         while (true) {
-            String input = prompt(promptMessage);
-            if (validator.test(input)) {
-                return input;
+            try {
+                return LocalDateTime.parse(prompt(message));
+            } catch (DateTimeParseException e) {
+                System.out.println("Invalid date-time. Please use format yyyy-MM-ddTHH:mm.");
             }
-            System.out.println(errorMessage);
         }
     }
 }

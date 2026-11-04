@@ -7,6 +7,7 @@ import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.exception.*;
 import com.zhaoyuyang.crs.util.CampusResourceSerializer;
 import com.zhaoyuyang.crs.util.FileUtil;
+import com.zhaoyuyang.crs.util.ValidationUtil;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -136,6 +137,7 @@ public static Result<CampusResource> findResourceById(int id) {
         requireNonNull(user, "User");
         requireAdmin(user);
         requireResourceExists(id);
+        requireNoPassReservation(id);
         requireResourceNotOccupied(id);
         campusResources.removeIf(r -> r.getId() == id);
         persistResource();
@@ -166,16 +168,18 @@ public static Result<CampusResource> findResourceById(int id) {
         }
     }
 
-    private static void requireNonNull(Object obj, String fieldName) {
-        if (obj == null) {
-            throw new ParameterEmptyException(fieldName + " cannot be null");
+    private static void requireNoPassReservation(int id) {
+        if (ReserveManager.hasPassReservation(id)) {
+            throw new ResourceOccupiedException("Resource id " + id + " has active PASS reservations, cannot delete");
         }
     }
 
+    private static void requireNonNull(Object obj, String fieldName) {
+        ValidationUtil.requireNonNull(obj, fieldName);
+    }
+
     private static void requireNonBlank(String value, String fieldName) {
-        if (value == null || value.isEmpty()) {
-            throw new ParameterEmptyException(fieldName + " cannot be empty");
-        }
+        ValidationUtil.requireNonBlank(value, fieldName);
     }
 
 /**
@@ -208,7 +212,7 @@ public static Result<CampusResource> findResourceById(int id) {
     /**
      * Persists the current list of resources to disk.
      */
-    private static void persistResource() {
+static void persistResource() {
         FileUtil.saveAllData(RESOURCE_PATH, campusResources, CampusResourceSerializer.INSTANCE);
     }
 }

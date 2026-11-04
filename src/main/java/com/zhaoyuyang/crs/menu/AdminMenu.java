@@ -1,13 +1,18 @@
 package com.zhaoyuyang.crs.menu;
 
 import com.zhaoyuyang.crs.entity.CampusResource;
+import com.zhaoyuyang.crs.entity.ReserveRecord;
+import com.zhaoyuyang.crs.entity.ReserveStatus;
 import com.zhaoyuyang.crs.entity.ResourceStatus;
 import com.zhaoyuyang.crs.entity.ResourceType;
 import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.exception.BusinessException;
+import com.zhaoyuyang.crs.manager.ReserveManager;
 import com.zhaoyuyang.crs.manager.ResourceManager;
 import com.zhaoyuyang.crs.util.PromptUtil;
+
+import java.util.List;
 
 /**
  * Admin menu class for the Campus Resource System (CRS).
@@ -29,7 +34,10 @@ public class AdminMenu {
             "1. List All Resources\n" +
             "2. Update Resource\n" +
             "3. Add Resource\n" +
-            "4. Delete Resource\n";
+            "4. Delete Resource\n" +
+            "5. List All Reservations\n" +
+            "6. Review Reservation\n" +
+            "7. Search Reservations\n";
 
     /**
      * Update resource sub-menu.
@@ -50,7 +58,7 @@ public class AdminMenu {
         System.out.println("Admin Menu:");
         while (true) {
             try {
-                int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ", 0, 4);
+                int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ", 0, 7);
                 switch (choice) {
                     case 0:
                         return;
@@ -65,6 +73,15 @@ public class AdminMenu {
                         break;
                     case 4:
                         deleteResourceMenu(user);
+                        break;
+                    case 5:
+                        listAllReservationsMenu(user);
+                        break;
+                    case 6:
+                        reviewReservationMenu(user);
+                        break;
+                    case 7:
+                        searchReservationsMenu(user);
                         break;
                 }
             } catch (BusinessException e) {
@@ -168,6 +185,74 @@ resource.setStatus(ResourceStatus.AVAILABLE);
         int id = PromptUtil.promptInt("Please enter the resource id: ");
         Result<Void> result = ResourceManager.deleteResource(user, id);
         System.out.println(result.getMessage());
+    }
+
+    /**
+     * List all reservations sub-menu.
+     * @param user the logged-in admin user
+     */
+    private static void listAllReservationsMenu(User user) {
+        System.out.println("List All Reservations Menu:");
+        Result<List<ReserveRecord>> result = ReserveManager.getAllReservations(user);
+        List<ReserveRecord> reservations = result.getData();
+        if (reservations.isEmpty()) {
+            System.out.println("No reservations found.");
+        } else {
+            reservations.forEach(System.out::println);
+        }
+        System.out.println("List all reservations completed.");
+    }
+
+    /**
+     * Review reservation sub-menu.
+     * @param user the logged-in admin user
+     */
+    private static void reviewReservationMenu(User user) {
+        System.out.println("Review Reservation Menu:");
+        int recordId = PromptUtil.promptInt("Please enter the reservation record id: ");
+        String action = PromptUtil.prompt("Approve or Reject? (approve/reject): ").trim().toLowerCase();
+        Result<Void> result;
+        if ("approve".equals(action)) {
+            result = ReserveManager.approveReservation(user, recordId);
+        } else if ("reject".equals(action)) {
+            result = ReserveManager.rejectReservation(user, recordId);
+        } else {
+            System.out.println("Invalid action. Please enter 'approve' or 'reject'.");
+            return;
+        }
+        System.out.println(result.getMessage());
+    }
+
+    /**
+     * Search reservations sub-menu.
+     * @param user the logged-in admin user
+     */
+    private static void searchReservationsMenu(User user) {
+        System.out.println("Search Reservations Menu:");
+        int resourceIdInput = PromptUtil.promptInt("Please enter the resource id (-1 to skip): ");
+        Integer resourceId = resourceIdInput == -1 ? null : resourceIdInput;
+        String applicant = PromptUtil.prompt("Please enter the applicant username (empty to skip): ");
+        if (applicant.isEmpty()) {
+            applicant = null;
+        }
+        String statusInput = PromptUtil.prompt("Please enter the reservation status (PENDING/PASS/REJECT/CANCEL, empty to skip): ");
+        ReserveStatus status = null;
+        if (!statusInput.isEmpty()) {
+            try {
+                status = ReserveStatus.valueOf(statusInput.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                System.out.println("Invalid status.");
+                return;
+            }
+        }
+        Result<List<ReserveRecord>> result = ReserveManager.searchReservations(resourceId, applicant, status);
+        List<ReserveRecord> reservations = result.getData();
+        if (reservations.isEmpty()) {
+            System.out.println("No reservations found.");
+        } else {
+            reservations.forEach(System.out::println);
+        }
+        System.out.println("Search reservations completed.");
     }
 
 }

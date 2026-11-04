@@ -6,6 +6,7 @@ import com.zhaoyuyang.crs.entity.UserRole;
 import com.zhaoyuyang.crs.exception.*;
 import com.zhaoyuyang.crs.util.FileUtil;
 import com.zhaoyuyang.crs.util.UserSerializer;
+import com.zhaoyuyang.crs.util.ValidationUtil;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -133,16 +134,8 @@ public final class UserManager {
         }
     }
 
-    /**
-     * Ensures a string value is not null or blank.
-     * @param value the value to check
-     * @param fieldName the field of the value (for error messages)
-     * @throws ParameterEmptyException if the value is null or blank
-     */
     private static void requireNonBlank(String value, String fieldName) {
-        if (value == null || value.isEmpty()) {
-            throw new ParameterEmptyException(fieldName + " cannot be empty");
-        }
+        ValidationUtil.requireNonBlank(value, fieldName);
     }
 
     /**
