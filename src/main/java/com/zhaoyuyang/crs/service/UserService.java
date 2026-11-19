@@ -1,5 +1,6 @@
 package com.zhaoyuyang.crs.service;
 
+import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.UserDao;
 import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
@@ -13,11 +14,14 @@ import java.time.LocalDateTime;
  * Business service layer for user operations.
  * Handles authentication, registration and permission checks,
  * delegating persistence to the user DAO and returning unified {@link Result} outcomes.
+ * Implemented as an enum singleton to guarantee global uniqueness.
  */
-public final class UserService {
+public enum UserService {
 
-    private UserService() {
-    }
+    /** The singleton instance of the UserService. */
+    INSTANCE;
+
+    private final UserDao userDao = DaoFactory.getUserDao();
 
     public static boolean isAdmin(User user) {
         return user != null && UserRole.ADMIN.equals(user.getRole());
@@ -52,8 +56,8 @@ public final class UserService {
      * @param username the username to search for
      * @return Result containing the matching User, or Result.fail if not found
      */
-    public static Result<User> findByUsername(String username) {
-        return UserDao.INSTANCE.findByUsername(username)
+    public Result<User> findByUsername(String username) {
+        return userDao.findByUsername(username)
                 .map(Result::success)
                 .orElseGet(() -> Result.fail("User \"" + username + "\" not found"));
     }
@@ -67,7 +71,7 @@ public final class UserService {
      * @throws UserNotFoundException     if no user with the given username exists
      * @throws PasswordMismatchException if the password does not match the stored value
      */
-    public static Result<User> login(String username, String password) {
+    public Result<User> login(String username, String password) {
         ValidationUtil.requireNonBlank(username, "Username");
         ValidationUtil.requireNonBlank(password, "Password");
         requireUserExists(username);
@@ -85,13 +89,13 @@ public final class UserService {
      * @throws ParameterEmptyException    if username or password is blank
      * @throws UserAlreadyExistsException if a user with the same username already exists
      */
-    public static Result<User> register(String username, UserRole role, String password) {
+    public Result<User> register(String username, UserRole role, String password) {
         ValidationUtil.requireNonBlank(username, "Username");
         ValidationUtil.requireNonBlank(password, "Password");
         requireUserNotExists(username);
-        User newUser = new User(UserDao.INSTANCE.getMaxId() + 1, username, password, role, LocalDateTime.now());
-        UserDao.INSTANCE.add(newUser);
-        UserDao.INSTANCE.saveAll();
+        User newUser = new User(userDao.getMaxId() + 1, username, password, role, LocalDateTime.now());
+        userDao.add(newUser);
+        userDao.saveAll();
         return Result.success("Registration successful", newUser);
     }
 
@@ -100,8 +104,8 @@ public final class UserService {
      * @param username the username to check
      * @throws UserNotFoundException if no user with the given username exists
      */
-    private static void requireUserExists(String username) {
-        if (!UserDao.INSTANCE.existsByUsername(username)) {
+    private void requireUserExists(String username) {
+        if (!userDao.existsByUsername(username)) {
             throw new UserNotFoundException("User \"" + username + "\" not found");
         }
     }
@@ -111,8 +115,8 @@ public final class UserService {
      * @param username the username to check
      * @throws UserAlreadyExistsException if a user with the same username already exists
      */
-    private static void requireUserNotExists(String username) {
-        if (UserDao.INSTANCE.existsByUsername(username)) {
+    private void requireUserNotExists(String username) {
+        if (userDao.existsByUsername(username)) {
             throw new UserAlreadyExistsException("Username \"" + username + "\" is already taken");
         }
     }

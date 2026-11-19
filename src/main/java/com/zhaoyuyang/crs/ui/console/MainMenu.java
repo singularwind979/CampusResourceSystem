@@ -55,7 +55,7 @@ public class MainMenu {
      */
     public static void loginMenu() {
         System.out.println("Login Menu:");
-        Result<User> result = UserService.login(
+        Result<User> result = UserService.INSTANCE.login(
                 PromptUtil.promptValid("Please enter your username: ", UserService::isValidUsername, "Invalid username."),
                 PromptUtil.promptValid("Please enter your password: ", UserService::isValidPassword, "Invalid password."));
         User user = result.getData();
@@ -72,7 +72,7 @@ public class MainMenu {
      */
     public static void registerMenu() {
         System.out.println("Register Menu:");
-        Result<User> result = UserService.register(
+        Result<User> result = UserService.INSTANCE.register(
                 PromptUtil.promptValid("Please enter your username: ", UserService::isValidUsername, "Invalid username."),
                 PromptUtil.promptEnum("Please enter your role: ", UserRole.class),
                 PromptUtil.promptValid("Please enter your password: ", UserService::isValidPassword, "Invalid password."));

@@ -1,5 +1,6 @@
 package com.zhaoyuyang.crs.service;
 
+import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.ReserveDao;
 import com.zhaoyuyang.crs.dao.ResourceDao;
 import com.zhaoyuyang.crs.entity.CampusResource;
@@ -17,11 +18,15 @@ import java.util.stream.Collectors;
  * Business service layer for campus resource operations.
  * Applies business validation and permission checks, delegates persistence
  * to the resource DAO, and returns unified {@link Result} outcomes.
+ * Implemented as an enum singleton to guarantee global uniqueness.
  */
-public final class ResourceService {
+public enum ResourceService {
 
-    private ResourceService() {
-    }
+    /** The singleton instance of the ResourceService. */
+    INSTANCE;
+
+    private final ResourceDao resourceDao = DaoFactory.getResourceDao();
+    private final ReserveDao reserveDao = DaoFactory.getReserveRecordDao();
 
     public static boolean isValidResourceName(String name) {
         return name != null && !name.isEmpty();
@@ -35,8 +40,8 @@ public final class ResourceService {
         return description != null && !description.isEmpty();
     }
 
-    public static int getMaxId() {
-        return ResourceDao.INSTANCE.getMaxId();
+    public int getMaxId() {
+        return resourceDao.getMaxId();
     }
 
     /**
@@ -44,8 +49,8 @@ public final class ResourceService {
      * @param id the resource id to search for
      * @return Result containing the CampusResource, or Result.fail if not found
      */
-    public static Result<CampusResource> findResourceById(int id) {
-        return ResourceDao.INSTANCE.findById(id)
+    public Result<CampusResource> findResourceById(int id) {
+        return resourceDao.findById(id)
                 .map(Result::success)
                 .orElseGet(() -> Result.fail("Resource id " + id + " not found"));
     }
@@ -56,9 +61,9 @@ public final class ResourceService {
      * @return Result containing the list of all resources
      * @throws PermissionDeniedException if the user is not an admin
      */
-    public static Result<List<CampusResource>> getAllResources(User user) {
+    public Result<List<CampusResource>> getAllResources(User user) {
         UserService.requireAdmin(user);
-        return Result.success(ResourceDao.INSTANCE.findAll().stream()
+        return Result.success(resourceDao.findAll().stream()
                 .sorted(Comparator.comparing(CampusResource::getId))
                 .collect(Collectors.toList()));
     }
@@ -69,8 +74,8 @@ public final class ResourceService {
      * @param status the status to filter by
      * @return Result containing a list of matching resources
      */
-    public static Result<List<CampusResource>> getAllResourcesByStatus(ResourceStatus status) {
-        return Result.success(ResourceDao.INSTANCE.findByStatus(status));
+    public Result<List<CampusResource>> getAllResourcesByStatus(ResourceStatus status) {
+        return Result.success(resourceDao.findByStatus(status));
     }
 
     /**
@@ -82,7 +87,7 @@ public final class ResourceService {
      * @throws ParameterEmptyException      if user or newResource is null, or required fields are null/blank
      * @throws ResourceAlreadyExistsException if a resource with the same id already exists
      */
-    public static Result<Void> addResource(User user, CampusResource newResource) {
+    public Result<Void> addResource(User user, CampusResource newResource) {
         ValidationUtil.requireNonNull(user, "User");
         ValidationUtil.requireNonNull(newResource, "Resource");
         ValidationUtil.requireNonNull(newResource.getType(), "Resource type");
@@ -91,8 +96,8 @@ public final class ResourceService {
         UserService.requireAdmin(user);
         requireResourceNotExists(newResource.getId());
         newResource.setStatus(ResourceStatus.AVAILABLE);
-        ResourceDao.INSTANCE.add(newResource);
-        ResourceDao.INSTANCE.saveAll();
+        resourceDao.add(newResource);
+        resourceDao.saveAll();
         return Result.success("Resource added successfully");
     }
 
@@ -105,12 +110,12 @@ public final class ResourceService {
      * @throws ParameterEmptyException   if user or resource is null
      * @throws ResourceNotFoundException if no resource with the given id exists
      */
-    public static Result<Void> updateResource(User user, CampusResource resource) {
+    public Result<Void> updateResource(User user, CampusResource resource) {
         ValidationUtil.requireNonNull(user, "User");
         ValidationUtil.requireNonNull(resource, "Resource");
         UserService.requireAdmin(user);
         requireResourceExists(resource.getId());
-        ResourceDao.INSTANCE.saveAll();
+        resourceDao.saveAll();
         return Result.success("Resource updated successfully");
     }
 
@@ -123,39 +128,39 @@ public final class ResourceService {
      * @throws ParameterEmptyException   if user is null
      * @throws ResourceNotFoundException if no resource with the given id exists
      */
-    public static Result<Void> deleteResource(User user, int id) {
+    public Result<Void> deleteResource(User user, int id) {
         ValidationUtil.requireNonNull(user, "User");
         UserService.requireAdmin(user);
         requireResourceExists(id);
         requireNoPassReservation(id);
         requireResourceNotOccupied(id);
-        ResourceDao.INSTANCE.removeById(id);
-        ResourceDao.INSTANCE.saveAll();
+        resourceDao.removeById(id);
+        resourceDao.saveAll();
         return Result.success("Resource deleted successfully");
     }
 
-    private static void requireResourceExists(int id) {
-        if (!ResourceDao.INSTANCE.existsById(id)) {
+    private void requireResourceExists(int id) {
+        if (!resourceDao.existsById(id)) {
             throw new ResourceNotFoundException("Resource id " + id + " not found");
         }
     }
 
-    private static void requireResourceNotExists(int id) {
-        if (ResourceDao.INSTANCE.existsById(id)) {
+    private void requireResourceNotExists(int id) {
+        if (resourceDao.existsById(id)) {
             throw new ResourceAlreadyExistsException("Resource id " + id + " already exists");
         }
     }
 
-    private static void requireResourceNotOccupied(int id) {
-        ResourceDao.INSTANCE.findById(id).ifPresent(r -> {
+    private void requireResourceNotOccupied(int id) {
+        resourceDao.findById(id).ifPresent(r -> {
             if (r.getStatus() == ResourceStatus.OCCUPIED) {
                 throw new ResourceOccupiedException("Resource id " + id + " is occupied");
             }
         });
     }
 
-    private static void requireNoPassReservation(int id) {
-        if (ReserveDao.INSTANCE.hasPassReservation(id)) {
+    private void requireNoPassReservation(int id) {
+        if (reserveDao.hasPassReservation(id)) {
             throw new ResourceOccupiedException("Resource id " + id + " has active PASS reservations, cannot delete");
         }
     }
@@ -166,8 +171,8 @@ public final class ResourceService {
      * @param keyword the search keyword
      * @return Result containing the matched resources
      */
-    public static Result<List<CampusResource>> searchResourcesByName(String keyword) {
-        return Result.success(ResourceDao.INSTANCE.findByNameContaining(keyword));
+    public Result<List<CampusResource>> searchResourcesByName(String keyword) {
+        return Result.success(resourceDao.findByNameContaining(keyword));
     }
 
     /**
@@ -176,8 +181,8 @@ public final class ResourceService {
      * @param keyword the search keyword
      * @return Result containing the matched available resources
      */
-    public static Result<List<CampusResource>> searchAvailableResourcesByName(String keyword) {
-        return Result.success(ResourceDao.INSTANCE.findByStatusAndNameContaining(ResourceStatus.AVAILABLE, keyword));
+    public Result<List<CampusResource>> searchAvailableResourcesByName(String keyword) {
+        return Result.success(resourceDao.findByStatusAndNameContaining(ResourceStatus.AVAILABLE, keyword));
     }
 
     /**
@@ -187,7 +192,7 @@ public final class ResourceService {
      * @param resourceId id of the resource to occupy
      * @throws ResourceOccupiedException if the resource does not exist or is not AVAILABLE
      */
-    public static void occupy(int resourceId) {
+    public void occupy(int resourceId) {
         Result<CampusResource> res = findResourceById(resourceId);
         if (!res.isSuccess()) {
             throw new ResourceOccupiedException(res.getMessage());
@@ -198,7 +203,7 @@ public final class ResourceService {
                     + " is not AVAILABLE, cannot occupy (current: " + resource.getStatus() + ")");
         }
         resource.setStatus(ResourceStatus.OCCUPIED);
-        ResourceDao.INSTANCE.saveAll();
+        resourceDao.saveAll();
     }
 
     /**
@@ -208,7 +213,7 @@ public final class ResourceService {
      * @param resourceId id of the resource to release
      * @throws InvalidStatusException if the resource does not exist or is not OCCUPIED
      */
-    public static void release(int resourceId) {
+    public void release(int resourceId) {
         Result<CampusResource> res = findResourceById(resourceId);
         if (!res.isSuccess()) {
             throw new InvalidStatusException(res.getMessage());
@@ -219,14 +224,14 @@ public final class ResourceService {
                     + " is not OCCUPIED, cannot release (current: " + resource.getStatus() + ")");
         }
         resource.setStatus(ResourceStatus.AVAILABLE);
-        ResourceDao.INSTANCE.saveAll();
+        resourceDao.saveAll();
     }
 
     /**
      * Persists the current list of resources to disk.
      * Exposed for cross-service resource state changes that bypass occupy/release.
      */
-    public static void persistResources() {
-        ResourceDao.INSTANCE.saveAll();
+    public void persistResources() {
+        resourceDao.saveAll();
     }
 }

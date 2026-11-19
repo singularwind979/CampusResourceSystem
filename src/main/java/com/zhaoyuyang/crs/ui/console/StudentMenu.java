@@ -68,7 +68,7 @@ public class StudentMenu {
      */
     private static void listAllAvailableResourcesMenu() {
         System.out.println("List All Available Resources Menu:");
-        ResourceService.getAllResourcesByStatus(ResourceStatus.AVAILABLE)
+        ResourceService.INSTANCE.getAllResourcesByStatus(ResourceStatus.AVAILABLE)
                 .getData()
                 .forEach(System.out::println);
         System.out.println("List all available resources completed.");
@@ -83,7 +83,7 @@ public class StudentMenu {
         LocalDateTime startTime = PromptUtil.promptDateTime("Please enter the start time (yyyy-MM-ddTHH:mm): ");
         LocalDateTime endTime = PromptUtil.promptDateTime("Please enter the end time (yyyy-MM-ddTHH:mm): ");
         String remark = PromptUtil.prompt("Please enter the remark: ");
-        Result<Void> result = ReserveService.submitReservation(user, resourceId, startTime, endTime, remark);
+        Result<Void> result = ReserveService.INSTANCE.submitReservation(user, resourceId, startTime, endTime, remark);
         System.out.println(result.getMessage());
     }
 
@@ -92,7 +92,7 @@ public class StudentMenu {
      */
     private static void myReservationsMenu(User user) {
         System.out.println("My Reservations Menu:");
-        Result<List<ReserveRecord>> result = ReserveService.getMyReservations(user);
+        Result<List<ReserveRecord>> result = ReserveService.INSTANCE.getMyReservations(user);
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");
@@ -108,7 +108,7 @@ public class StudentMenu {
     private static void cancelReservationMenu(User user) {
         System.out.println("Cancel Reservation Menu:");
         int recordId = PromptUtil.promptInt("Please enter the reservation record id: ");
-        Result<Void> result = ReserveService.cancelReservation(user, recordId);
+        Result<Void> result = ReserveService.INSTANCE.cancelReservation(user, recordId);
         System.out.println(result.getMessage());
     }
 }
