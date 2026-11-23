@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.util;
+package com.zhaoyuyang.crs.serializer;
 
 /**
  * Serializer interface for serializing and deserializing strings.

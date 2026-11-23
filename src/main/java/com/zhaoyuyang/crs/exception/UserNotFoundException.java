@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
  * UserNotFoundException class.
- * Represents a business exception where the user cannot be found.
+ * Represents a business exception where user not found.
  */
 public class UserNotFoundException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,6 +17,7 @@ public class UserNotFoundException extends BusinessException {
 
     /**
      * Constructor with a message.
+     *
      * @param message the exception message
      */
     public UserNotFoundException(String message) {

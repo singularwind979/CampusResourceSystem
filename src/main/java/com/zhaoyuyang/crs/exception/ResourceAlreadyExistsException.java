@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
  * ResourceAlreadyExistsException class.
- * Represents a business exception where a resource already exists.
+ * Represents a business exception where resource already exists.
  */
 public class ResourceAlreadyExistsException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,7 +17,8 @@ public class ResourceAlreadyExistsException extends BusinessException {
 
     /**
      * Constructor with a message.
-     * @param message The message to include in the exception.
+     *
+     * @param message the exception message
      */
     public ResourceAlreadyExistsException(String message) {
         super(message);

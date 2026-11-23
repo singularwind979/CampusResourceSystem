@@ -20,6 +20,7 @@ public final class PromptUtil {
 
     /**
      * Prompt the user for input.
+     *
      * @param message the message to display
      * @return the user's input, trimmed of leading and trailing whitespace
      */
@@ -31,6 +32,7 @@ public final class PromptUtil {
     /**
      * Prompt the user for input and validate it using the given predicate.
      * Repeats until the input satisfies the validator.
+     *
      * @param promptMessage the message to display
      * @param validator     the predicate to test the input against
      * @param errorMessage  the message to display when validation fails
@@ -48,6 +50,7 @@ public final class PromptUtil {
 
     /**
      * Prompt the user for an integer input.
+     *
      * @param message the message to display
      * @return the user's input, trimmed of leading and trailing whitespace, parsed as an integer
      */
@@ -63,6 +66,7 @@ public final class PromptUtil {
 
     /**
      * Prompt the user for an integer input within [min, max].
+     *
      * @param message the message to display
      * @param min     the inclusive lower bound
      * @param max     the inclusive upper bound
@@ -80,6 +84,7 @@ public final class PromptUtil {
 
     /**
      * Prompt the user for an enum input.
+     *
      * @param message the message to display
      * @param enumType the enum type to parse
      * @return the user's input, trimmed of leading and trailing whitespace, parsed as an enum value

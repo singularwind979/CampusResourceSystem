@@ -1,34 +1,28 @@
-package com.zhaoyuyang.crs.ui.console;
+package com.zhaoyuyang.crs.view;
+
+import com.zhaoyuyang.crs.common.Result;
+import com.zhaoyuyang.crs.util.PromptUtil;
+import com.zhaoyuyang.crs.controller.ResourceController;
+import com.zhaoyuyang.crs.controller.ReserveRecordController;
 
 import com.zhaoyuyang.crs.entity.CampusResource;
 import com.zhaoyuyang.crs.entity.ReserveRecord;
-import com.zhaoyuyang.crs.entity.ReserveStatus;
-import com.zhaoyuyang.crs.entity.ResourceStatus;
-import com.zhaoyuyang.crs.entity.ResourceType;
-import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
-import com.zhaoyuyang.crs.exception.BusinessException;
-import com.zhaoyuyang.crs.service.ReserveService;
-import com.zhaoyuyang.crs.service.ResourceService;
-import com.zhaoyuyang.crs.util.PromptUtil;
+import com.zhaoyuyang.crs.enums.ReserveStatus;
+import com.zhaoyuyang.crs.enums.ResourceStatus;
+import com.zhaoyuyang.crs.enums.ResourceType;
 
 import java.util.List;
 
 /**
- * Admin menu class for the Campus Resource System (CRS).
- * This class handles the admin menu after successful login.
+ * Admin menu view for the Campus Resource System (CRS).
+ * Handles admin resource management and reservation review IO.
  */
-public class AdminMenu {
+public class AdminView {
 
-    /**
-     * Private constructor to prevent instantiation.
-     */
-    private AdminMenu() {
+    private AdminView() {
     }
 
-    /**
-     * Admin menu options.
-     */
     private static final String ADMIN_MENU =
             "0. Exit\n" +
             "1. List All Resources\n" +
@@ -40,9 +34,6 @@ public class AdminMenu {
             "7. Search Reservations\n" +
             "8. List Pending Reservations\n";
 
-    /**
-     * Update resource sub-menu.
-     */
     private static final String UPDATE_RESOURCE_MENU =
             "0. Save and exit\n" +
             "1. Update Resource Name\n" +
@@ -52,8 +43,10 @@ public class AdminMenu {
             "5. Update Resource Description\n";
 
     /**
-     * Admin menu entry point.
-     * @param user the logged-in admin user
+     * Runs the admin main menu loop. Dispatches to resource management or
+     * reservation review submenus based on user choice, and exits on option 0.
+     *
+     * @param user the currently authenticated admin
      */
     public static void adminMenu(User user) {
         System.out.println("Admin Menu:");
@@ -88,30 +81,22 @@ public class AdminMenu {
                         listPendingReservationsMenu(user);
                         break;
                 }
-            } catch (BusinessException e) {
+            } catch (Exception e) {
                 System.out.println(e.getMessage());
             }
         }
     }
 
-    /**
-     * List all resources sub-menu.
-     * @param user the logged-in admin user
-     */
     private static void listAllResourcesMenu(User user) {
         System.out.println("List All Resources Menu:");
-        ResourceService.INSTANCE.getAllResources(user).getData().forEach(System.out::println);
+        ResourceController.getAll(user).getData().forEach(System.out::println);
         System.out.println("List all resources completed.");
     }
 
-    /**
-     * Update resource sub-menu.
-     * @param user the logged-in admin user
-     */
     private static void updateResourceMenu(User user) {
         System.out.println("Update Resource Menu:");
         int id = PromptUtil.promptInt("Please enter the resource id: ");
-        Result<CampusResource> result = ResourceService.INSTANCE.findResourceById(id);
+        Result<CampusResource> result = ResourceController.findById(id);
         if (result.isFail()) {
             System.out.println(result.getMessage());
             return;
@@ -123,13 +108,13 @@ public class AdminMenu {
             switch (choice) {
                 case 0:
                     if (modified) {
-                        Result<Void> updateResult = ResourceService.INSTANCE.updateResource(user, resource);
+                        Result<Void> updateResult = ResourceController.update(user, resource);
                         System.out.println(updateResult.getMessage());
                     }
                     return;
                 case 1:
                     resource.setName(PromptUtil.promptValid("Please enter the resource name: ",
-                            ResourceService::isValidResourceName, "Invalid resource name. Please enter again."));
+                            ResourceController::isValidName, "Invalid resource name. Please enter again."));
                     modified = true;
                     break;
                 case 2:
@@ -146,58 +131,45 @@ public class AdminMenu {
                     break;
                 case 4:
                     resource.setLocation(PromptUtil.promptValid("Please enter the resource location: ",
-                            ResourceService::isValidResourceLocation, "Location cannot be empty. Please enter again."));
+                            ResourceController::isValidLocation, "Location cannot be empty. Please enter again."));
                     modified = true;
                     break;
                 case 5:
                     resource.setDescription(PromptUtil.promptValid("Please enter the resource description: ",
-                            ResourceService::isValidResourceDescription, "Description cannot be empty. Please enter again."));
+                            ResourceController::isValidDescription, "Description cannot be empty. Please enter again."));
                     modified = true;
                     break;
             }
         }
     }
 
-    /**
-     * Add new resource sub-menu.
-     * @param user the logged-in admin user
-     */
     private static void addResourceMenu(User user) {
         System.out.println("Add Resource Menu:");
         CampusResource resource = new CampusResource();
-        resource.setId(ResourceService.INSTANCE.getMaxId() + 1);
         resource.setName(PromptUtil.promptValid("Please enter the resource name: ",
-                ResourceService::isValidResourceName, "Invalid resource name. Please enter again."));
+                ResourceController::isValidName, "Invalid resource name. Please enter again."));
         resource.setType(
                 PromptUtil.promptEnum("Please enter the resource type(classroom/lab/equipment/venue): ",
                         ResourceType.class));
         resource.setStatus(ResourceStatus.AVAILABLE);
         resource.setLocation(PromptUtil.promptValid("Please enter the resource location: ",
-                ResourceService::isValidResourceLocation, "Location cannot be empty. Please enter again."));
+                ResourceController::isValidLocation, "Location cannot be empty. Please enter again."));
         resource.setDescription(PromptUtil.promptValid("Please enter the resource description: ",
-                ResourceService::isValidResourceDescription, "Description cannot be empty. Please enter again."));
-        Result<Void> result = ResourceService.INSTANCE.addResource(user, resource);
+                ResourceController::isValidDescription, "Description cannot be empty. Please enter again."));
+        Result<Void> result = ResourceController.add(user, resource);
         System.out.println(result.getMessage());
     }
 
-    /**
-     * Delete resource sub-menu.
-     * @param user the logged-in admin user
-     */
     private static void deleteResourceMenu(User user) {
         System.out.println("Delete Resource Menu:");
         int id = PromptUtil.promptInt("Please enter the resource id: ");
-        Result<Void> result = ResourceService.INSTANCE.deleteResource(user, id);
+        Result<Void> result = ResourceController.delete(user, id);
         System.out.println(result.getMessage());
     }
 
-    /**
-     * List all reservations sub-menu.
-     * @param user the logged-in admin user
-     */
     private static void listAllReservationsMenu(User user) {
         System.out.println("List All Reservations Menu:");
-        Result<List<ReserveRecord>> result = ReserveService.INSTANCE.getAllReservations(user);
+        Result<List<ReserveRecord>> result = ReserveRecordController.getAll(user);
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");
@@ -207,13 +179,9 @@ public class AdminMenu {
         System.out.println("List all reservations completed.");
     }
 
-    /**
-     * List pending (PENDING only) reservations sub-menu.
-     * @param user the logged-in admin user
-     */
     private static void listPendingReservationsMenu(User user) {
         System.out.println("List Pending Reservations Menu:");
-        Result<List<ReserveRecord>> result = ReserveService.INSTANCE.getPendingReservations(user);
+        Result<List<ReserveRecord>> result = ReserveRecordController.getPending(user);
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No pending reservations found.");
@@ -223,20 +191,16 @@ public class AdminMenu {
         System.out.println("List pending reservations completed.");
     }
 
-    /**
-     * Review reservation sub-menu.
-     * @param user the logged-in admin user
-     */
     private static void reviewReservationMenu(User user) {
         System.out.println("Review Reservation Menu:");
         int recordId = PromptUtil.promptInt("Please enter the reservation record id: ");
         String action = PromptUtil.prompt("Approve or Reject? (approve/reject): ").trim().toLowerCase();
         Result<Void> result;
         if ("approve".equals(action)) {
-            result = ReserveService.INSTANCE.approveReservation(user, recordId);
+            result = ReserveRecordController.approve(user, recordId);
         } else if ("reject".equals(action)) {
             String rejectReason = PromptUtil.prompt("Please enter the reject reason: ");
-            result = ReserveService.INSTANCE.rejectReservation(user, recordId, rejectReason);
+            result = ReserveRecordController.reject(user, recordId, rejectReason);
         } else {
             System.out.println("Invalid action. Please enter 'approve' or 'reject'.");
             return;
@@ -244,10 +208,6 @@ public class AdminMenu {
         System.out.println(result.getMessage());
     }
 
-    /**
-     * Search reservations sub-menu.
-     * @param user the logged-in admin user
-     */
     private static void searchReservationsMenu(User user) {
         System.out.println("Search Reservations Menu:");
         int resourceIdInput = PromptUtil.promptInt("Please enter the resource id (-1 to skip): ");
@@ -266,7 +226,7 @@ public class AdminMenu {
                 return;
             }
         }
-        Result<List<ReserveRecord>> result = ReserveService.INSTANCE.searchReservations(resourceId, applicant, status);
+        Result<List<ReserveRecord>> result = ReserveRecordController.search(resourceId, applicant, status);
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");

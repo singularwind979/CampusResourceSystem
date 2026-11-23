@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
  * ParameterEmptyException class.
- * Represents a business exception where a parameter is empty.
+ * Represents a business exception where parameter is empty.
  */
 public class ParameterEmptyException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,6 +17,7 @@ public class ParameterEmptyException extends BusinessException {
 
     /**
      * Constructor with a message.
+     *
      * @param message the exception message
      */
     public ParameterEmptyException(String message) {

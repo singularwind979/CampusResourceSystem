@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
  * UserAlreadyExistsException class.
- * Represents a business exception where a user already exists in the system.
+ * Represents a business exception where user already exists.
  */
 public class UserAlreadyExistsException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,6 +17,7 @@ public class UserAlreadyExistsException extends BusinessException {
 
     /**
      * Constructor with a message.
+     *
      * @param message the exception message
      */
     public UserAlreadyExistsException(String message) {

@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
  * ResourceNotFoundException class.
- * Represents a business exception where a resource cannot be found.
+ * Represents a business exception where resource not found.
  */
 public class ResourceNotFoundException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,7 +17,8 @@ public class ResourceNotFoundException extends BusinessException {
 
     /**
      * Constructor with a message.
-     * @param message The message to include in the exception.
+     *
+     * @param message the exception message
      */
     public ResourceNotFoundException(String message) {
         super(message);

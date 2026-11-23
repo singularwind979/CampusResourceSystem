@@ -1,12 +1,11 @@
 package com.zhaoyuyang.crs.service;
 
 import com.zhaoyuyang.crs.dao.DaoFactory;
-import com.zhaoyuyang.crs.dao.ReserveDao;
+import com.zhaoyuyang.crs.dao.ReserveRecordDao;
 import com.zhaoyuyang.crs.dao.ResourceDao;
 import com.zhaoyuyang.crs.entity.CampusResource;
-import com.zhaoyuyang.crs.entity.ResourceStatus;
-import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
+import com.zhaoyuyang.crs.enums.ResourceStatus;
 import com.zhaoyuyang.crs.exception.*;
 import com.zhaoyuyang.crs.util.ValidationUtil;
 
@@ -16,188 +15,174 @@ import java.util.stream.Collectors;
 
 /**
  * Business service layer for campus resource operations.
- * Applies business validation and permission checks, delegates persistence
- * to the resource DAO, and returns unified {@link Result} outcomes.
- * Implemented as an enum singleton to guarantee global uniqueness.
+ * Applies business validation and permission checks,
+ * delegates persistence to {@link ResourceDao}.
  */
-public enum ResourceService {
+public class ResourceService {
 
-    /** The singleton instance of the ResourceService. */
-    INSTANCE;
+    private static class Holder {
+        private static final ResourceService INSTANCE = new ResourceService();
+    }
+
+    /**
+     * Returns the singleton instance of {@code ResourceService}.
+     *
+     * @return the singleton ResourceService
+     */
+    public static ResourceService getInstance() {
+        return Holder.INSTANCE;
+    }
+
+    private ResourceService() {
+    }
 
     private final ResourceDao resourceDao = DaoFactory.getResourceDao();
-    private final ReserveDao reserveDao = DaoFactory.getReserveRecordDao();
+    private final ReserveRecordDao reserveRecordDao = DaoFactory.getReserveRecordDao();
 
+    /**
+     * Validates whether a resource name is non-null and non-empty.
+     *
+     * @param name the resource name to validate
+     * @return {@code true} if the name is valid
+     */
     public static boolean isValidResourceName(String name) {
         return name != null && !name.isEmpty();
     }
 
+    /**
+     * Validates whether a resource location is non-null and non-empty.
+     *
+     * @param location the resource location to validate
+     * @return {@code true} if the location is valid
+     */
     public static boolean isValidResourceLocation(String location) {
         return location != null && !location.isEmpty();
     }
 
+    /**
+     * Validates whether a resource description is non-null and non-empty.
+     *
+     * @param description the resource description to validate
+     * @return {@code true} if the description is valid
+     */
     public static boolean isValidResourceDescription(String description) {
         return description != null && !description.isEmpty();
     }
 
-    public int getMaxId() {
-        return resourceDao.getMaxId();
-    }
-
     /**
-     * Looks up a resource by id.
+     * Looks up a resource by its id.
+     *
      * @param id the resource id to search for
-     * @return Result containing the CampusResource, or Result.fail if not found
+     * @return the matching resource
+     * @throws ResourceNotFoundException if no resource with that id exists
      */
-    public Result<CampusResource> findResourceById(int id) {
+    public CampusResource findResourceById(int id) {
         return resourceDao.findById(id)
-                .map(Result::success)
-                .orElseGet(() -> Result.fail("Resource id " + id + " not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Resource id " + id + " not found"));
     }
 
     /**
-     * Returns a defensive copy of every resource (admin-only).
-     * @param user the requesting user
-     * @return Result containing the list of all resources
+     * Returns every resource in the system (admin-only).
+     *
+     * @param user the requesting admin
+     * @return a sorted list of all resources
      * @throws PermissionDeniedException if the user is not an admin
      */
-    public Result<List<CampusResource>> getAllResources(User user) {
+    public List<CampusResource> getAllResources(User user) {
         UserService.requireAdmin(user);
-        return Result.success(resourceDao.findAll().stream()
+        return resourceDao.findAll().stream()
                 .sorted(Comparator.comparing(CampusResource::getId))
-                .collect(Collectors.toList()));
+                .collect(Collectors.toList());
     }
 
     /**
-     * Returns all resources matching the given status.
-     * Students use this to see only AVAILABLE resources.
+     * Returns all resources with the given status.
+     *
      * @param status the status to filter by
-     * @return Result containing a list of matching resources
+     * @return a list of matching resources
      */
-    public Result<List<CampusResource>> getAllResourcesByStatus(ResourceStatus status) {
-        return Result.success(resourceDao.findByStatus(status));
+    public List<CampusResource> getAllResourcesByStatus(ResourceStatus status) {
+        return resourceDao.findByStatus(status);
     }
 
     /**
-     * Adds a new resource and persists the updated list to disk.
-     * @param user       the requesting user (must be admin)
-     * @param newResource the resource to add (id, name, type, location must be set)
-     * @return Result indicating success
-     * @throws PermissionDeniedException    if the user is not an admin
-     * @throws ParameterEmptyException      if user or newResource is null, or required fields are null/blank
+     * Adds a new resource to the system (admin-only). The resource status
+     * is automatically set to {@link ResourceStatus#AVAILABLE}.
+     *
+     * @param user        the requesting admin
+     * @param newResource the resource to add
+     * @throws PermissionDeniedException if the user is not an admin
+     * @throws ParameterEmptyException    if any required field is blank or null
      * @throws ResourceAlreadyExistsException if a resource with the same id already exists
      */
-    public Result<Void> addResource(User user, CampusResource newResource) {
+    public void addResource(User user, CampusResource newResource) {
         ValidationUtil.requireNonNull(user, "User");
         ValidationUtil.requireNonNull(newResource, "Resource");
         ValidationUtil.requireNonNull(newResource.getType(), "Resource type");
         ValidationUtil.requireNonBlank(newResource.getName(), "Resource name");
         ValidationUtil.requireNonBlank(newResource.getLocation(), "Resource location");
         UserService.requireAdmin(user);
-        requireResourceNotExists(newResource.getId());
+        if (resourceDao.existsById(newResource.getId())) {
+            throw new ResourceAlreadyExistsException("Resource id " + newResource.getId() + " already exists");
+        }
         newResource.setStatus(ResourceStatus.AVAILABLE);
         resourceDao.add(newResource);
         resourceDao.saveAll();
-        return Result.success("Resource added successfully");
     }
 
     /**
-     * Validates and persists a resource that was mutated by the caller.
-     * @param user     the requesting user (must be admin)
-     * @param resource the mutated resource (must exist in the list)
-     * @return Result indicating success
-     * @throws PermissionDeniedException if the user is not an admin
-     * @throws ParameterEmptyException   if user or resource is null
-     * @throws ResourceNotFoundException if no resource with the given id exists
+     * Persists mutations to an existing resource (admin-only).
+     * Callers mutate the resource object before invoking this method.
+     *
+     * @param user     the requesting admin
+     * @param resource the modified resource (must already exist)
+     * @throws PermissionDeniedException   if the user is not an admin
+     * @throws ParameterEmptyException      if user or resource is null
+     * @throws ResourceNotFoundException   if the resource does not exist
      */
-    public Result<Void> updateResource(User user, CampusResource resource) {
+    public void updateResource(User user, CampusResource resource) {
         ValidationUtil.requireNonNull(user, "User");
         ValidationUtil.requireNonNull(resource, "Resource");
         UserService.requireAdmin(user);
-        requireResourceExists(resource.getId());
+        findResourceById(resource.getId());
         resourceDao.saveAll();
-        return Result.success("Resource updated successfully");
     }
 
     /**
-     * Removes a resource by id and persists the updated list to disk.
-     * @param user the requesting user (must be admin)
-     * @param id   the id of the resource to delete
-     * @return Result indicating success
+     * Deletes a resource by id (admin-only). Blocks deletion if the resource
+     * has any {@link ResourceStatus#OCCUPIED} status or active PASS reservations.
+     *
+     * @param user the requesting admin
+     * @param id   the resource id to delete
      * @throws PermissionDeniedException if the user is not an admin
-     * @throws ParameterEmptyException   if user is null
-     * @throws ResourceNotFoundException if no resource with the given id exists
+     * @throws ResourceNotFoundException if the resource does not exist
+     * @throws ResourceOccupiedException if the resource is occupied or has PASS reservations
      */
-    public Result<Void> deleteResource(User user, int id) {
+    public void deleteResource(User user, int id) {
         ValidationUtil.requireNonNull(user, "User");
         UserService.requireAdmin(user);
-        requireResourceExists(id);
-        requireNoPassReservation(id);
-        requireResourceNotOccupied(id);
-        resourceDao.removeById(id);
-        resourceDao.saveAll();
-        return Result.success("Resource deleted successfully");
-    }
-
-    private void requireResourceExists(int id) {
-        if (!resourceDao.existsById(id)) {
-            throw new ResourceNotFoundException("Resource id " + id + " not found");
-        }
-    }
-
-    private void requireResourceNotExists(int id) {
-        if (resourceDao.existsById(id)) {
-            throw new ResourceAlreadyExistsException("Resource id " + id + " already exists");
-        }
-    }
-
-    private void requireResourceNotOccupied(int id) {
-        resourceDao.findById(id).ifPresent(r -> {
-            if (r.getStatus() == ResourceStatus.OCCUPIED) {
-                throw new ResourceOccupiedException("Resource id " + id + " is occupied");
-            }
-        });
-    }
-
-    private void requireNoPassReservation(int id) {
-        if (reserveDao.hasPassReservation(id)) {
+        findResourceById(id);
+        if (reserveRecordDao.hasPassReservation(id)) {
             throw new ResourceOccupiedException("Resource id " + id + " has active PASS reservations, cannot delete");
         }
+        CampusResource resource = findResourceById(id);
+        if (resource.getStatus() == ResourceStatus.OCCUPIED) {
+            throw new ResourceOccupiedException("Resource id " + id + " is occupied");
+        }
+        resourceDao.removeById(id);
+        resourceDao.saveAll();
     }
 
     /**
-     * Searches resources whose name contains the given keyword (case-insensitive),
-     * sorted by id ascending.
-     * @param keyword the search keyword
-     * @return Result containing the matched resources
-     */
-    public Result<List<CampusResource>> searchResourcesByName(String keyword) {
-        return Result.success(resourceDao.findByNameContaining(keyword));
-    }
-
-    /**
-     * Searches available resources whose name contains the given keyword (case-insensitive),
-     * sorted by id ascending. Applies combined filtering on both status and name.
-     * @param keyword the search keyword
-     * @return Result containing the matched available resources
-     */
-    public Result<List<CampusResource>> searchAvailableResourcesByName(String keyword) {
-        return Result.success(resourceDao.findByStatusAndNameContaining(ResourceStatus.AVAILABLE, keyword));
-    }
-
-    /**
-     * Occupies the given resource (AVAILABLE -> OCCUPIED).
-     * Intended to be called from {@code ReserveService} after admin approval.
+     * Marks a resource as {@link ResourceStatus#OCCUPIED}.
+     * Called when a reservation is approved.
      *
-     * @param resourceId id of the resource to occupy
-     * @throws ResourceOccupiedException if the resource does not exist or is not AVAILABLE
+     * @param resourceId the resource id to occupy
+     * @throws ResourceNotFoundException if the resource does not exist
+     * @throws ResourceOccupiedException if the resource is not currently AVAILABLE
      */
     public void occupy(int resourceId) {
-        Result<CampusResource> res = findResourceById(resourceId);
-        if (!res.isSuccess()) {
-            throw new ResourceOccupiedException(res.getMessage());
-        }
-        CampusResource resource = res.getData();
+        CampusResource resource = findResourceById(resourceId);
         if (resource.getStatus() != ResourceStatus.AVAILABLE) {
             throw new ResourceOccupiedException("Resource " + resourceId
                     + " is not AVAILABLE, cannot occupy (current: " + resource.getStatus() + ")");
@@ -207,31 +192,20 @@ public enum ResourceService {
     }
 
     /**
-     * Releases the given resource (OCCUPIED -> AVAILABLE).
-     * Intended to be called from {@code ReserveService} when a PASS reservation is cancelled.
+     * Marks a resource as {@link ResourceStatus#AVAILABLE}.
+     * Called when a PASS reservation is canceled.
      *
-     * @param resourceId id of the resource to release
-     * @throws InvalidStatusException if the resource does not exist or is not OCCUPIED
+     * @param resourceId the resource id to release
+     * @throws ResourceNotFoundException if the resource does not exist
+     * @throws InvalidStatusException  if the resource is not currently OCCUPIED
      */
     public void release(int resourceId) {
-        Result<CampusResource> res = findResourceById(resourceId);
-        if (!res.isSuccess()) {
-            throw new InvalidStatusException(res.getMessage());
-        }
-        CampusResource resource = res.getData();
+        CampusResource resource = findResourceById(resourceId);
         if (resource.getStatus() != ResourceStatus.OCCUPIED) {
             throw new InvalidStatusException("Resource " + resourceId
                     + " is not OCCUPIED, cannot release (current: " + resource.getStatus() + ")");
         }
         resource.setStatus(ResourceStatus.AVAILABLE);
-        resourceDao.saveAll();
-    }
-
-    /**
-     * Persists the current list of resources to disk.
-     * Exposed for cross-service resource state changes that bypass occupy/release.
-     */
-    public void persistResources() {
         resourceDao.saveAll();
     }
 }

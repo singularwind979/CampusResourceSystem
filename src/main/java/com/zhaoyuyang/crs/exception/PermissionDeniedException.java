@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
  * PermissionDeniedException class.
- * Represents a business exception where a permission is denied.
+ * Represents a business exception where permission denied.
  */
 public class PermissionDeniedException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,6 +17,7 @@ public class PermissionDeniedException extends BusinessException {
 
     /**
      * Constructor with a message.
+     *
      * @param message the exception message
      */
     public PermissionDeniedException(String message) {

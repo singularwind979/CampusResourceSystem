@@ -1,8 +1,7 @@
-package com.zhaoyuyang.crs.entity;
+package com.zhaoyuyang.crs.enums;
 
 /**
  * Reservation state machine (single source of truth for status transitions).
- *
  * Legal transitions:
  *   PENDING -> PASS   (admin approve)
  *   PENDING -> REJECT (admin reject)

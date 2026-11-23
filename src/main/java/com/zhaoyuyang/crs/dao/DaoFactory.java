@@ -2,7 +2,7 @@ package com.zhaoyuyang.crs.dao;
 
 /**
  * Simple factory that produces DAO singleton instances.
- * Each method returns the corresponding enum-singleton DAO.
+ * Each method returns the corresponding static-inner-class singleton DAO.
  * Centralises DAO creation so service layers depend on the factory
  * rather than referencing DAO constants directly.
  */
@@ -16,7 +16,7 @@ public class DaoFactory {
      * @return UserDao instance
      */
     public static UserDao getUserDao() {
-        return UserDao.INSTANCE;
+        return UserDao.getInstance();
     }
 
     /**
@@ -24,14 +24,14 @@ public class DaoFactory {
      * @return ResourceDao instance
      */
     public static ResourceDao getResourceDao() {
-        return ResourceDao.INSTANCE;
+        return ResourceDao.getInstance();
     }
 
     /**
-     * Returns the singleton {@link ReserveDao}.
-     * @return ReserveDao instance
+     * Returns the singleton {@link ReserveRecordDao}.
+     * @return ReserveRecordDao instance
      */
-    public static ReserveDao getReserveRecordDao() {
-        return ReserveDao.INSTANCE;
+    public static ReserveRecordDao getReserveRecordDao() {
+        return ReserveRecordDao.getInstance();
     }
 }

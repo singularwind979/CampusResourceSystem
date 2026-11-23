@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.entity;
+package com.zhaoyuyang.crs.enums;
 
 /** The role of a user in the system. */
 public enum UserRole {

@@ -1,6 +1,6 @@
 package com.zhaoyuyang.crs;
 
-import com.zhaoyuyang.crs.ui.console.MainMenu;
+import com.zhaoyuyang.crs.view.MainView;
 
 /**
  * The entry point of the Campus Resource System (CRS).
@@ -25,6 +25,6 @@ public class SystemMain {
         System.out.println("=====================================");
 
         // --- Main menu ---
-        MainMenu.mainMenu();
+        MainView.mainMenu();
     }
 }

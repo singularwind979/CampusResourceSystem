@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.entity;
+package com.zhaoyuyang.crs.enums;
 
 /**
  * ResourceStatus Enum.

@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
  * InvalidStatusException class.
- * Represents a business exception where an operation is performed in an invalid status.
+ * Represents a business exception where invalid status.
  */
 public class InvalidStatusException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,6 +17,7 @@ public class InvalidStatusException extends BusinessException {
 
     /**
      * Constructor with a message.
+     *
      * @param message the exception message
      */
     public InvalidStatusException(String message) {

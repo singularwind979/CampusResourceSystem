@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
  * InvalidTimeException class.
- * Represents a business exception where a time range is invalid.
+ * Represents a business exception where invalid time.
  */
 public class InvalidTimeException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,6 +17,7 @@ public class InvalidTimeException extends BusinessException {
 
     /**
      * Constructor with a message.
+     *
      * @param message the exception message
      */
     public InvalidTimeException(String message) {

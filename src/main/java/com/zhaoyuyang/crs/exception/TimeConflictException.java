@@ -1,11 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
- * TimeConflictException.
- * Thrown when a reservation request conflicts with an existing approved reservation
- * for the same resource and overlapping time range.
+ * TimeConflictException class.
+ * Represents a business exception where time conflict.
  */
 public class TimeConflictException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,9 +16,9 @@ public class TimeConflictException extends BusinessException {
     }
 
     /**
-     * Constructs a new TimeConflictException with the specified message.
+     * Constructor with a message.
      *
-     * @param message the detail message
+     * @param message the exception message
      */
     public TimeConflictException(String message) {
         super(message);

@@ -1,31 +1,24 @@
-package com.zhaoyuyang.crs.ui.console;
+package com.zhaoyuyang.crs.view;
 
-import com.zhaoyuyang.crs.entity.ReserveRecord;
-import com.zhaoyuyang.crs.entity.ResourceStatus;
-import com.zhaoyuyang.crs.entity.Result;
-import com.zhaoyuyang.crs.entity.User;
-import com.zhaoyuyang.crs.exception.BusinessException;
-import com.zhaoyuyang.crs.service.ReserveService;
-import com.zhaoyuyang.crs.service.ResourceService;
+import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.util.PromptUtil;
+import com.zhaoyuyang.crs.controller.ReserveRecordController;
+import com.zhaoyuyang.crs.controller.ResourceController;
+import com.zhaoyuyang.crs.entity.ReserveRecord;
+import com.zhaoyuyang.crs.entity.User;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Student menu class for the Campus Resource System (CRS).
- * This class handles the student menu after successful login.
+ * Student menu view for the Campus Resource System (CRS).
+ * Handles student reservation IO.
  */
-public class StudentMenu {
-    /**
-     * Private constructor to prevent instantiation.
-     */
-    private StudentMenu() {
+public class StudentView {
+
+    private StudentView() {
     }
 
-    /**
-     * Student menu options.
-     */
     private static final String STUDENT_MENU =
             "0. Exit\n" +
             "1. List All Available Resources\n" +
@@ -34,7 +27,11 @@ public class StudentMenu {
             "4. Cancel Reservation\n";
 
     /**
-     * Student menu.
+     * Runs the student main menu loop. Dispatches to resource browsing,
+     * reservation submission, history lookup, and cancellation submenus.
+     * Exits on option 0.
+     *
+     * @param user the currently authenticated student
      */
     public static void studentMenu(User user) {
         System.out.println("Student Menu:");
@@ -57,42 +54,31 @@ public class StudentMenu {
                         cancelReservationMenu(user);
                         break;
                 }
-            } catch (BusinessException e) {
+            } catch (Exception e) {
                 System.out.println(e.getMessage());
             }
         }
     }
 
-    /**
-     * List all available resources sub-menu.
-     */
     private static void listAllAvailableResourcesMenu() {
         System.out.println("List All Available Resources Menu:");
-        ResourceService.INSTANCE.getAllResourcesByStatus(ResourceStatus.AVAILABLE)
-                .getData()
-                .forEach(System.out::println);
+        ResourceController.getAllAvailable().getData().forEach(System.out::println);
         System.out.println("List all available resources completed.");
     }
 
-    /**
-     * Submit reservation sub-menu.
-     */
     private static void submitReservationMenu(User user) {
         System.out.println("Submit Reservation Menu:");
         int resourceId = PromptUtil.promptInt("Please enter the resource id: ");
         LocalDateTime startTime = PromptUtil.promptDateTime("Please enter the start time (yyyy-MM-ddTHH:mm): ");
         LocalDateTime endTime = PromptUtil.promptDateTime("Please enter the end time (yyyy-MM-ddTHH:mm): ");
         String remark = PromptUtil.prompt("Please enter the remark: ");
-        Result<Void> result = ReserveService.INSTANCE.submitReservation(user, resourceId, startTime, endTime, remark);
+        Result<Void> result = ReserveRecordController.submit(user, resourceId, startTime, endTime, remark);
         System.out.println(result.getMessage());
     }
 
-    /**
-     * My reservations sub-menu.
-     */
     private static void myReservationsMenu(User user) {
         System.out.println("My Reservations Menu:");
-        Result<List<ReserveRecord>> result = ReserveService.INSTANCE.getMyReservations(user);
+        Result<List<ReserveRecord>> result = ReserveRecordController.getMy(user);
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");
@@ -102,13 +88,10 @@ public class StudentMenu {
         System.out.println("My reservations completed.");
     }
 
-    /**
-     * Cancel reservation sub-menu.
-     */
     private static void cancelReservationMenu(User user) {
         System.out.println("Cancel Reservation Menu:");
         int recordId = PromptUtil.promptInt("Please enter the reservation record id: ");
-        Result<Void> result = ReserveService.INSTANCE.cancelReservation(user, recordId);
+        Result<Void> result = ReserveRecordController.cancel(user, recordId);
         System.out.println(result.getMessage());
     }
 }

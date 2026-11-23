@@ -1,23 +1,39 @@
-package com.zhaoyuyang.crs.util;
+package com.zhaoyuyang.crs.serializer;
 
 import com.zhaoyuyang.crs.entity.ReserveRecord;
-import com.zhaoyuyang.crs.entity.ReserveStatus;
+import com.zhaoyuyang.crs.enums.ReserveStatus;
 
 import java.time.LocalDateTime;
 
 /**
- * ReserveRecordSerializer enum singleton for serializing and deserializing
- * ReserveRecord objects to and from pipe-delimited strings.
+ * Static-inner-class singleton serializer for {@link ReserveRecord}.
+ * Serializes reservation records to pipe-delimited strings (10 fields) and vice versa,
+ * including audit metadata (reject reason, audit time).
  */
-public enum ReserveRecordSerializer implements Serializer<ReserveRecord> {
-    /** The singleton instance of the ReserveRecordSerializer. */
-    INSTANCE;
+public class ReserveRecordSerializer implements Serializer<ReserveRecord> {
+
+    private static class Holder {
+        private static final ReserveRecordSerializer INSTANCE = new ReserveRecordSerializer();
+    }
 
     /**
-     * Serialize the ReserveRecord object to a string format.
+     * Returns the singleton instance of {@code ReserveRecordSerializer}.
      *
-     * @param obj the object to serialize
-     * @return the serialized string representation of the object
+     * @return the singleton ReserveRecordSerializer
+     */
+    public static ReserveRecordSerializer getInstance() {
+        return Holder.INSTANCE;
+    }
+
+    private ReserveRecordSerializer() {
+    }
+
+    /**
+     * Serializes a {@link ReserveRecord} to a pipe-delimited string.
+     * Fields (10 total): recordId|resourceId|applicantUsername|applyTime|reserveStartTime|reserveEndTime|status|remark|rejectReason|auditTime
+     *
+     * @param obj the reservation record to serialize
+     * @return the pipe-delimited string representation
      */
     @Override
     public String serialize(ReserveRecord obj) {
@@ -34,12 +50,12 @@ public enum ReserveRecordSerializer implements Serializer<ReserveRecord> {
     }
 
     /**
-     * Deserialize the string representation of the ReserveRecord object.
-     * Uses {@code split("\\|", -1)} to preserve trailing empty fields so that
-     * null-valued audit metadata does not cause field misalignment.
+     * Deserializes a pipe-delimited string into a {@link ReserveRecord}.
+     * Uses -1 as the split limit so empty trailing fields are preserved.
      *
-     * @param line the serialized string representation of the object
-     * @return the deserialized ReserveRecord object
+     * @param line the pipe-delimited string to parse (must contain 10 fields)
+     * @return the reconstructed reservation record
+     * @throws IllegalArgumentException if the line does not contain 10 fields or fields are malformed
      */
     @Override
     public ReserveRecord deserialize(String line) {

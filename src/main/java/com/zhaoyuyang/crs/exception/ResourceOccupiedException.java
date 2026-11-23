@@ -1,18 +1,23 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
- * Thrown when an operation is attempted on an occupied resource.
+ * ResourceOccupiedException class.
+ * Represents a business exception where resource occupied.
  */
 public class ResourceOccupiedException extends BusinessException {
+
     /**
      * Default constructor.
      */
     public ResourceOccupiedException() {
-        super("Resource occupied exception.");
+        super("Resource occupied.");
     }
 
     /**
      * Constructor with a message.
+     *
      * @param message the exception message
      */
     public ResourceOccupiedException(String message) {

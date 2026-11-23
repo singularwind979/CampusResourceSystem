@@ -1,10 +1,13 @@
 package com.zhaoyuyang.crs.exception;
 
+import com.zhaoyuyang.crs.common.BusinessException;
+
 /**
  * PasswordMismatchException class.
- * Represents a business exception where the password does not match.
+ * Represents a business exception where password not match username.
  */
 public class PasswordMismatchException extends BusinessException {
+
     /**
      * Default constructor.
      */
@@ -14,6 +17,7 @@ public class PasswordMismatchException extends BusinessException {
 
     /**
      * Constructor with a message.
+     *
      * @param message the exception message
      */
     public PasswordMismatchException(String message) {
