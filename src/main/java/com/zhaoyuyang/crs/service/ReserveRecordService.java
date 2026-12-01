@@ -2,18 +2,25 @@ package com.zhaoyuyang.crs.service;
 
 import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.ReserveRecordDao;
+import com.zhaoyuyang.crs.dao.ResourceDao;
+import com.zhaoyuyang.crs.dao.UserDao;
 import com.zhaoyuyang.crs.entity.CampusResource;
+import com.zhaoyuyang.crs.entity.ResourceStatDTO;
 import com.zhaoyuyang.crs.entity.ReserveRecord;
+import com.zhaoyuyang.crs.entity.StatusStatDTO;
 import com.zhaoyuyang.crs.entity.User;
+import com.zhaoyuyang.crs.entity.UserStatDTO;
 import com.zhaoyuyang.crs.enums.ReserveStatus;
 import com.zhaoyuyang.crs.enums.ResourceStatus;
 import com.zhaoyuyang.crs.exception.*;
 import com.zhaoyuyang.crs.util.ValidationUtil;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -42,6 +49,8 @@ public class ReserveRecordService {
     }
 
     private final ReserveRecordDao reserveDao = DaoFactory.getReserveRecordDao();
+    private final ResourceDao resourceDao = DaoFactory.getResourceDao();
+    private final UserDao userDao = DaoFactory.getUserDao();
 
     /* ---- Helpers ---- */
 
@@ -73,10 +82,45 @@ public class ReserveRecordService {
         }
     }
 
-    private void requireReservationOwnership(ReserveRecord record, String username) {
-        if (!Objects.equals(record.getApplicantUsername(), username)) {
+    private void requireReservationOwnership(ReserveRecord record, int userId) {
+        if (record.getApplicantUserId() != userId) {
             throw new PermissionDeniedException("You can only operate on your own reservations");
         }
+    }
+
+    /**
+     * Resolves an applicant username to its user id via Stream + Optional.
+     *
+     * @param username the applicant username
+     * @return the matching user id, or {@code null} when the username is blank or unknown
+     */
+    private Integer resolveUserId(String username) {
+        if (username == null || username.isEmpty()) {
+            return null;
+        }
+        return userDao.findByUsername(username)
+                .map(User::getUserId)
+                .orElse(null);
+    }
+
+    /**
+     * Builds an id-to-name lookup for resources in one Stream pass.
+     *
+     * @return a map of resource id to resource name
+     */
+    private Map<Integer, String> resourceNameMap() {
+        return resourceDao.findAll().stream()
+                .collect(Collectors.toMap(CampusResource::getId, CampusResource::getName, (a, b) -> a));
+    }
+
+    /**
+     * Builds an id-to-username lookup for users in one Stream pass.
+     *
+     * @return a map of user id to username
+     */
+    private Map<Integer, String> usernameMap() {
+        return userDao.findAll().stream()
+                .collect(Collectors.toMap(User::getUserId, User::getUsername, (a, b) -> a));
     }
 
     private void transitionStatus(ReserveRecord record, ReserveStatus target) {
@@ -128,7 +172,7 @@ public class ReserveRecordService {
         ReserveRecord record = new ReserveRecord();
         record.setRecordId(reserveDao.getMaxId() + 1);
         record.setResourceId(resourceId);
-        record.setApplicantUsername(student.getUsername());
+        record.setApplicantUserId(student.getUserId());
         record.setApplyTime(LocalDateTime.now());
         record.setReserveStartTime(startTime);
         record.setReserveEndTime(endTime);
@@ -147,7 +191,7 @@ public class ReserveRecordService {
      */
     public List<ReserveRecord> getMyReservations(User student) {
         UserService.requireStudent(student);
-        return reserveDao.findByApplicant(student.getUsername());
+        return reserveDao.findByApplicantId(student.getUserId());
     }
 
     /**
@@ -164,7 +208,7 @@ public class ReserveRecordService {
         UserService.requireStudent(student);
         requireReservationExists(recordId);
         ReserveRecord record = findReservationById(recordId);
-        requireReservationOwnership(record, student.getUsername());
+        requireReservationOwnership(record, student.getUserId());
 
         ReserveStatus previousStatus = record.getStatus();
         transitionStatus(record, ReserveStatus.CANCEL);
@@ -261,6 +305,121 @@ public class ReserveRecordService {
      */
     public List<ReserveRecord> searchReservations(Integer resourceId,
                                                   String applicant, ReserveStatus status) {
-        return reserveDao.search(resourceId, applicant, status);
+        Integer applicantId = resolveUserId(applicant);
+        if (applicant != null && !applicant.isEmpty() && applicantId == null) {
+            return Collections.emptyList();
+        }
+        return reserveDao.search(resourceId, applicantId, status);
+    }
+
+    /* ---- Statistics operations (admin-only) ---- */
+
+    /**
+     * Aggregates reservation statistics per resource using Stream grouping.
+     * Resource names are resolved through an id-to-name map built in a single Stream pass;
+     * a deleted resource is reported with the placeholder name "[DELETED_RESOURCE]".
+     * One {@link ResourceStatDTO} is produced per resource id found in the records,
+     * sorted by pass count descending so the hottest resources appear first.
+     *
+     * @param admin the requesting admin
+     * @return a list of per-resource statistics
+     * @throws PermissionDeniedException if the user is not an admin
+     */
+    public List<ResourceStatDTO> getResourceStatistics(User admin) {
+        UserService.requireAdmin(admin);
+
+        Map<Integer, Map<ReserveStatus, Long>> grouped = reserveDao.findAll().stream()
+                .collect(Collectors.groupingBy(ReserveRecord::getResourceId,
+                        Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting())));
+
+        Map<Integer, String> names = resourceNameMap();
+        return grouped.entrySet().stream()
+                .map(entry -> {
+                    int resourceId = entry.getKey();
+                    Map<ReserveStatus, Long> counts = entry.getValue();
+                    String name = names.getOrDefault(resourceId, "[DELETED_RESOURCE]");
+                    long total = counts.values().stream().mapToLong(Long::longValue).sum();
+                    long pass = counts.getOrDefault(ReserveStatus.PASS, 0L);
+                    long reject = counts.getOrDefault(ReserveStatus.REJECT, 0L);
+                    long cancel = counts.getOrDefault(ReserveStatus.CANCEL, 0L);
+                    double rate = total == 0 ? 0.0 : (double) pass / total;
+                    return new ResourceStatDTO(resourceId, name, total, pass, reject, cancel, rate);
+                })
+                .sorted(Comparator.comparingLong(ResourceStatDTO::getPassCount).reversed())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns the top-N hottest resources ranked by approval count (descending).
+     * Reuses {@link #getResourceStatistics(User)} which is already sorted by pass count,
+     * then truncates with {@code limit(n)}.
+     *
+     * @param admin the requesting admin
+     * @param topN  the number of top resources to return, must be positive
+     * @return a list of at most {@code topN} resource stat DTOs
+     * @throws PermissionDeniedException if the user is not an admin
+     * @throws ParameterEmptyException  if topN is not positive
+     */
+    public List<ResourceStatDTO> getHotResources(User admin, int topN) {
+        UserService.requireAdmin(admin);
+        if (topN <= 0) {
+            throw new ParameterEmptyException("Top-N must be a positive number");
+        }
+        return getResourceStatistics(admin).stream()
+                .limit(topN)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Aggregates reservation statistics per applicant user id using Stream grouping.
+     * Usernames are resolved through an id-to-name map built in a single Stream pass;
+     * a deleted user is reported with the placeholder name "[DELETED_RESOURCE]".
+     * One {@link UserStatDTO} is produced per user id found in the records,
+     * sorted by total applications descending so the most active users appear first.
+     *
+     * @param admin the requesting admin
+     * @return a list of per-user statistics
+     * @throws PermissionDeniedException if the user is not an admin
+     */
+    public List<UserStatDTO> getUserStatistics(User admin) {
+        UserService.requireAdmin(admin);
+
+        Map<Integer, Map<ReserveStatus, Long>> grouped = reserveDao.findAll().stream()
+                .collect(Collectors.groupingBy(ReserveRecord::getApplicantUserId,
+                        Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting())));
+
+        Map<Integer, String> names = usernameMap();
+        return grouped.entrySet().stream()
+                .map(entry -> {
+                    int userId = entry.getKey();
+                    Map<ReserveStatus, Long> counts = entry.getValue();
+                    String name = names.getOrDefault(userId, "[DELETED_USER]");
+                    long total = counts.values().stream().mapToLong(Long::longValue).sum();
+                    long pass = counts.getOrDefault(ReserveStatus.PASS, 0L);
+                    long reject = counts.getOrDefault(ReserveStatus.REJECT, 0L);
+                    long cancel = counts.getOrDefault(ReserveStatus.CANCEL, 0L);
+                    return new UserStatDTO(userId, name, total, pass, reject, cancel);
+                })
+                .sorted(Comparator.comparingLong(UserStatDTO::getTotalApplyCount).reversed())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns a global overview of reservation status counts.
+     * All four {@link ReserveStatus} values are emitted even when their count is zero.
+     *
+     * @param admin the requesting admin
+     * @return a list of status-to-count DTOs
+     * @throws PermissionDeniedException if the user is not an admin
+     */
+    public List<StatusStatDTO> getStatusOverview(User admin) {
+        UserService.requireAdmin(admin);
+
+        Map<ReserveStatus, Long> counts = reserveDao.findAll().stream()
+                .collect(Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting()));
+
+        return Arrays.stream(ReserveStatus.values())
+                .map(status -> new StatusStatDTO(status, counts.getOrDefault(status, 0L)))
+                .collect(Collectors.toList());
     }
 }

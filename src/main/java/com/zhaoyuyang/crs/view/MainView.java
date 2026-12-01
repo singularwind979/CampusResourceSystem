@@ -54,6 +54,10 @@ public class MainView {
         Result<User> result = UserController.login(
                 PromptUtil.promptValid("Please enter your username: ", UserController::isValidUsername, "Invalid username."),
                 PromptUtil.promptValid("Please enter your password: ", UserController::isValidPassword, "Invalid password."));
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
         User user = result.getData();
         System.out.println(result.getMessage() + " Welcome " + user.getUsername() + ".");
         if (UserController.isAdmin(user)) {
@@ -73,6 +77,10 @@ public class MainView {
                 PromptUtil.promptValid("Please enter your username: ", UserController::isValidUsername, "Invalid username."),
                 PromptUtil.promptEnum("Please enter your role: ", UserRole.class),
                 PromptUtil.promptValid("Please enter your password: ", UserController::isValidPassword, "Invalid password."));
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
         User newUser = result.getData();
         System.out.println(result.getMessage() + " Welcome " + newUser.getUsername() + ".");
     }

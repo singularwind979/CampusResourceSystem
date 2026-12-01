@@ -6,8 +6,11 @@ import com.zhaoyuyang.crs.controller.ResourceController;
 import com.zhaoyuyang.crs.controller.ReserveRecordController;
 
 import com.zhaoyuyang.crs.entity.CampusResource;
+import com.zhaoyuyang.crs.entity.ResourceStatDTO;
 import com.zhaoyuyang.crs.entity.ReserveRecord;
+import com.zhaoyuyang.crs.entity.StatusStatDTO;
 import com.zhaoyuyang.crs.entity.User;
+import com.zhaoyuyang.crs.entity.UserStatDTO;
 import com.zhaoyuyang.crs.enums.ReserveStatus;
 import com.zhaoyuyang.crs.enums.ResourceStatus;
 import com.zhaoyuyang.crs.enums.ResourceType;
@@ -32,7 +35,11 @@ public class AdminView {
             "5. List All Reservations\n" +
             "6. Review Reservation\n" +
             "7. Search Reservations\n" +
-            "8. List Pending Reservations\n";
+            "8. List Pending Reservations\n" +
+            "9. Resource Reservation Statistics Report\n" +
+            "10. Hot Resources TOP Ranking\n" +
+            "11. All User Reservation Statistics\n" +
+            "12. Global Reservation Status Overview\n";
 
     private static final String UPDATE_RESOURCE_MENU =
             "0. Save and exit\n" +
@@ -52,7 +59,7 @@ public class AdminView {
         System.out.println("Admin Menu:");
         while (true) {
             try {
-                int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ", 0, 8);
+                int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ", 0, 12);
                 switch (choice) {
                     case 0:
                         return;
@@ -80,6 +87,18 @@ public class AdminView {
                     case 8:
                         listPendingReservationsMenu(user);
                         break;
+                    case 9:
+                        resourceStatisticsMenu(user);
+                        break;
+                    case 10:
+                        hotResourcesMenu(user);
+                        break;
+                    case 11:
+                        userStatisticsMenu(user);
+                        break;
+                    case 12:
+                        statusOverviewMenu(user);
+                        break;
                 }
             } catch (Exception e) {
                 System.out.println(e.getMessage());
@@ -89,7 +108,12 @@ public class AdminView {
 
     private static void listAllResourcesMenu(User user) {
         System.out.println("List All Resources Menu:");
-        ResourceController.getAll(user).getData().forEach(System.out::println);
+        Result<List<CampusResource>> result = ResourceController.getAll(user);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
+        result.getData().forEach(System.out::println);
         System.out.println("List all resources completed.");
     }
 
@@ -170,6 +194,10 @@ public class AdminView {
     private static void listAllReservationsMenu(User user) {
         System.out.println("List All Reservations Menu:");
         Result<List<ReserveRecord>> result = ReserveRecordController.getAll(user);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");
@@ -182,6 +210,10 @@ public class AdminView {
     private static void listPendingReservationsMenu(User user) {
         System.out.println("List Pending Reservations Menu:");
         Result<List<ReserveRecord>> result = ReserveRecordController.getPending(user);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No pending reservations found.");
@@ -227,6 +259,10 @@ public class AdminView {
             }
         }
         Result<List<ReserveRecord>> result = ReserveRecordController.search(resourceId, applicant, status);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");
@@ -234,6 +270,72 @@ public class AdminView {
             reservations.forEach(System.out::println);
         }
         System.out.println("Search reservations completed.");
+    }
+
+    /* ---- Statistics menus ---- */
+
+    private static void resourceStatisticsMenu(User user) {
+        System.out.println("Resource Reservation Statistics Report:");
+        Result<List<ResourceStatDTO>> result = ReserveRecordController.resourceStatistics(user);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
+        List<ResourceStatDTO> stats = result.getData();
+        if (stats.isEmpty()) {
+            System.out.println("No reservation records found.");
+        } else {
+            stats.forEach(System.out::println);
+        }
+        System.out.println(result.getMessage());
+    }
+
+    private static void hotResourcesMenu(User user) {
+        System.out.println("Hot Resources TOP Ranking:");
+        int topN = PromptUtil.promptInt("Please enter the number of top resources to show (e.g. 10): ");
+        Result<List<ResourceStatDTO>> result = ReserveRecordController.hotResources(user, topN);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
+        List<ResourceStatDTO> stats = result.getData();
+        if (stats.isEmpty()) {
+            System.out.println("No reservation records found.");
+        } else {
+            stats.forEach(System.out::println);
+        }
+        System.out.println(result.getMessage());
+    }
+
+    private static void userStatisticsMenu(User user) {
+        System.out.println("All User Reservation Statistics:");
+        Result<List<UserStatDTO>> result = ReserveRecordController.userStatistics(user);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
+        List<UserStatDTO> stats = result.getData();
+        if (stats.isEmpty()) {
+            System.out.println("No reservation records found.");
+        } else {
+            stats.forEach(System.out::println);
+        }
+        System.out.println(result.getMessage());
+    }
+
+    private static void statusOverviewMenu(User user) {
+        System.out.println("Global Reservation Status Overview:");
+        Result<List<StatusStatDTO>> result = ReserveRecordController.statusOverview(user);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
+        long total = result.getData().stream()
+                .mapToLong(StatusStatDTO::getCount)
+                .sum();
+        System.out.println("Total reservations: " + total);
+        result.getData().forEach(System.out::println);
+        System.out.println(result.getMessage());
     }
 
 }

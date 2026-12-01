@@ -3,8 +3,11 @@ package com.zhaoyuyang.crs.controller;
 import com.zhaoyuyang.crs.common.BusinessException;
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.entity.CampusResource;
+import com.zhaoyuyang.crs.entity.ResourceStatDTO;
 import com.zhaoyuyang.crs.entity.ReserveRecord;
+import com.zhaoyuyang.crs.entity.StatusStatDTO;
 import com.zhaoyuyang.crs.entity.User;
+import com.zhaoyuyang.crs.entity.UserStatDTO;
 import com.zhaoyuyang.crs.enums.ReserveStatus;
 import com.zhaoyuyang.crs.enums.ResourceStatus;
 import com.zhaoyuyang.crs.exception.InvalidStatusException;
@@ -234,5 +237,91 @@ public final class ReserveRecordController {
                 .sorted(Comparator.comparingInt(ReserveRecord::getRecordId).reversed())
                 .collect(Collectors.toList());
         return Result.success("Found " + sorted.size() + " matching records", sorted);
+    }
+
+    /* ---- Statistics (admin-only) ---- */
+
+    /**
+     * Returns per-resource reservation statistics (admin-only).
+     *
+     * @param admin the requesting admin
+     * @return a {@link Result} carrying the resource statistics list
+     */
+    public static Result<List<ResourceStatDTO>> resourceStatistics(User admin) {
+        try {
+            ValidationUtil.requireNonNull(admin, "Admin");
+            List<ResourceStatDTO> stats = reserveService.getResourceStatistics(admin);
+            return Result.success("Resource statistics generated (" + stats.size() + " resources)", stats);
+        } catch (PermissionDeniedException e) {
+            return Result.fail("Permission denied: " + e.getMessage());
+        } catch (ParameterEmptyException e) {
+            return Result.fail("Invalid input: " + e.getMessage());
+        } catch (BusinessException e) {
+            return Result.fail("Statistics failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Returns the top-N hottest resources by approval count (admin-only).
+     *
+     * @param admin the requesting admin
+     * @param topN  the number of top resources
+     * @return a {@link Result} carrying at most {@code topN} resource stats
+     */
+    public static Result<List<ResourceStatDTO>> hotResources(User admin, int topN) {
+        try {
+            ValidationUtil.requireNonNull(admin, "Admin");
+            if (topN <= 0) {
+                return Result.fail("Top-N must be a positive number");
+            }
+            List<ResourceStatDTO> stats = reserveService.getHotResources(admin, topN);
+            return Result.success("Top " + topN + " hot resources", stats);
+        } catch (PermissionDeniedException e) {
+            return Result.fail("Permission denied: " + e.getMessage());
+        } catch (ParameterEmptyException e) {
+            return Result.fail("Invalid input: " + e.getMessage());
+        } catch (BusinessException e) {
+            return Result.fail("Hot resources failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Returns per-applicant reservation statistics (admin-only).
+     *
+     * @param admin the requesting admin
+     * @return a {@link Result} carrying the user statistics list
+     */
+    public static Result<List<UserStatDTO>> userStatistics(User admin) {
+        try {
+            ValidationUtil.requireNonNull(admin, "Admin");
+            List<UserStatDTO> stats = reserveService.getUserStatistics(admin);
+            return Result.success("User statistics generated (" + stats.size() + " users)", stats);
+        } catch (PermissionDeniedException e) {
+            return Result.fail("Permission denied: " + e.getMessage());
+        } catch (ParameterEmptyException e) {
+            return Result.fail("Invalid input: " + e.getMessage());
+        } catch (BusinessException e) {
+            return Result.fail("Statistics failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Returns a global overview of reservation status counts (admin-only).
+     *
+     * @param admin the requesting admin
+     * @return a {@link Result} carrying the status overview list
+     */
+    public static Result<List<StatusStatDTO>> statusOverview(User admin) {
+        try {
+            ValidationUtil.requireNonNull(admin, "Admin");
+            List<StatusStatDTO> overview = reserveService.getStatusOverview(admin);
+            return Result.success("Status overview generated", overview);
+        } catch (PermissionDeniedException e) {
+            return Result.fail("Permission denied: " + e.getMessage());
+        } catch (ParameterEmptyException e) {
+            return Result.fail("Invalid input: " + e.getMessage());
+        } catch (BusinessException e) {
+            return Result.fail("Status overview failed: " + e.getMessage());
+        }
     }
 }

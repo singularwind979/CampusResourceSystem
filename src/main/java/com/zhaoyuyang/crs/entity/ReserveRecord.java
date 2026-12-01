@@ -14,7 +14,7 @@ public class ReserveRecord {
 
     private int recordId;
     private int resourceId;
-    private String applicantUsername;
+    private int applicantUserId;
     private LocalDateTime applyTime;
     private LocalDateTime reserveStartTime;
     private LocalDateTime reserveEndTime;
@@ -33,20 +33,20 @@ public class ReserveRecord {
      * Constructor with parameters.
      *
      * @param recordId          the unique identifier of the reservation
-     * @param resourceId        the identifier of the reserved resource
-     * @param applicantUsername the username of the applicant
-     * @param applyTime         the time when the reservation was submitted
-     * @param reserveStartTime  the start time of the reservation
-     * @param reserveEndTime    the end time of the reservation
-     * @param status            the current status of the reservation
-     * @param remark            an optional remark for the reservation
+     * @param resourceId       the identifier of the reserved resource
+     * @param applicantUserId the id of the applicant
+     * @param applyTime        the time when the reservation was submitted
+     * @param reserveStartTime the start time of the reservation
+     * @param reserveEndTime   the end time of the reservation
+     * @param status           the current status of the reservation
+     * @param remark           an optional remark for the reservation
      */
-    public ReserveRecord(int recordId, int resourceId, String applicantUsername,
+    public ReserveRecord(int recordId, int resourceId, int applicantUserId,
                          LocalDateTime applyTime, LocalDateTime reserveStartTime,
                          LocalDateTime reserveEndTime, ReserveStatus status, String remark) {
         this.recordId = recordId;
         this.resourceId = resourceId;
-        this.applicantUsername = applicantUsername;
+        this.applicantUserId = applicantUserId;
         this.applyTime = applyTime;
         this.reserveStartTime = reserveStartTime;
         this.reserveEndTime = reserveEndTime;
@@ -91,21 +91,21 @@ public class ReserveRecord {
     }
 
     /**
-     * Returns the username of the applicant.
+     * Returns the id of the applicant.
      *
-     * @return the applicant username
+     * @return the applicant user id
      */
-    public String getApplicantUsername() {
-        return applicantUsername;
+    public int getApplicantUserId() {
+        return applicantUserId;
     }
 
     /**
-     * Sets the username of the applicant.
+     * Sets the id of the applicant.
      *
-     * @param applicantUsername the new applicant username
+     * @param applicantUserId the new applicant user id
      */
-    public void setApplicantUsername(String applicantUsername) {
-        this.applicantUsername = applicantUsername;
+    public void setApplicantUserId(int applicantUserId) {
+        this.applicantUserId = applicantUserId;
     }
 
     /**
@@ -245,7 +245,7 @@ public class ReserveRecord {
         return "ReserveRecord{" +
                 "recordId=" + recordId +
                 ", resourceId=" + resourceId +
-                ", applicantUsername='" + applicantUsername + '\'' +
+                ", applicantUserId=" + applicantUserId +
                 ", applyTime=" + applyTime +
                 ", reserveStartTime=" + reserveStartTime +
                 ", reserveEndTime=" + reserveEndTime +

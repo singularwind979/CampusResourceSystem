@@ -4,6 +4,7 @@ import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.util.PromptUtil;
 import com.zhaoyuyang.crs.controller.ReserveRecordController;
 import com.zhaoyuyang.crs.controller.ResourceController;
+import com.zhaoyuyang.crs.entity.CampusResource;
 import com.zhaoyuyang.crs.entity.ReserveRecord;
 import com.zhaoyuyang.crs.entity.User;
 
@@ -62,7 +63,12 @@ public class StudentView {
 
     private static void listAllAvailableResourcesMenu() {
         System.out.println("List All Available Resources Menu:");
-        ResourceController.getAllAvailable().getData().forEach(System.out::println);
+        Result<List<CampusResource>> result = ResourceController.getAllAvailable();
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
+        result.getData().forEach(System.out::println);
         System.out.println("List all available resources completed.");
     }
 
@@ -79,6 +85,10 @@ public class StudentView {
     private static void myReservationsMenu(User user) {
         System.out.println("My Reservations Menu:");
         Result<List<ReserveRecord>> result = ReserveRecordController.getMy(user);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");

@@ -122,12 +122,12 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
     /**
      * Returns all reservations submitted by the given applicant, sorted by record id ascending.
      *
-     * @param username the applicant username
+     * @param userId the applicant user id
      * @return a sorted list of reservations owned by that applicant
      */
-    public List<ReserveRecord> findByApplicant(String username) {
+    public List<ReserveRecord> findByApplicantId(int userId) {
         return reserveRecords.stream()
-                .filter(r -> r.getApplicantUsername().equals(username))
+                .filter(r -> r.getApplicantUserId() == userId)
                 .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
                 .collect(Collectors.toList());
     }
@@ -163,15 +163,14 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      * Results are sorted by record id ascending.
      *
      * @param resourceId the resource id filter (nullable)
-     * @param applicant  the applicant username filter (nullable or empty)
-     * @param status     the reservation status filter (nullable)
+     * @param applicantId the applicant user id filter (nullable)
+     * @param status      the reservation status filter (nullable)
      * @return a sorted list of matching reservations
      */
-    public List<ReserveRecord> search(Integer resourceId, String applicant, ReserveStatus status) {
+    public List<ReserveRecord> search(Integer resourceId, Integer applicantId, ReserveStatus status) {
         return reserveRecords.stream()
                 .filter(r -> resourceId == null || r.getResourceId() == resourceId)
-                .filter(r -> applicant == null || applicant.isEmpty()
-                        || r.getApplicantUsername().equals(applicant))
+                .filter(r -> applicantId == null || r.getApplicantUserId() == applicantId)
                 .filter(r -> status == null || r.getStatus() == status)
                 .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
                 .collect(Collectors.toList());

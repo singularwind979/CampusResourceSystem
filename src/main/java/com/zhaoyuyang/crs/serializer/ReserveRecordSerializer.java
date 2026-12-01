@@ -30,7 +30,7 @@ public class ReserveRecordSerializer implements Serializer<ReserveRecord> {
 
     /**
      * Serializes a {@link ReserveRecord} to a pipe-delimited string.
-     * Fields (10 total): recordId|resourceId|applicantUsername|applyTime|reserveStartTime|reserveEndTime|status|remark|rejectReason|auditTime
+     * Fields (10 total): recordId|resourceId|applicantUserId|applyTime|reserveStartTime|reserveEndTime|status|remark|rejectReason|auditTime
      *
      * @param obj the reservation record to serialize
      * @return the pipe-delimited string representation
@@ -39,7 +39,7 @@ public class ReserveRecordSerializer implements Serializer<ReserveRecord> {
     public String serialize(ReserveRecord obj) {
         return obj.getRecordId() + "|"
                 + obj.getResourceId() + "|"
-                + obj.getApplicantUsername() + "|"
+                + obj.getApplicantUserId() + "|"
                 + obj.getApplyTime() + "|"
                 + obj.getReserveStartTime() + "|"
                 + obj.getReserveEndTime() + "|"
@@ -65,7 +65,7 @@ public class ReserveRecordSerializer implements Serializer<ReserveRecord> {
         }
         int recordId = Integer.parseInt(parts[0]);
         int resourceId = Integer.parseInt(parts[1]);
-        String applicantUsername = parts[2];
+        int applicantUserId = Integer.parseInt(parts[2]);
         LocalDateTime applyTime = LocalDateTime.parse(parts[3]);
         LocalDateTime reserveStartTime = LocalDateTime.parse(parts[4]);
         LocalDateTime reserveEndTime = LocalDateTime.parse(parts[5]);
@@ -74,7 +74,7 @@ public class ReserveRecordSerializer implements Serializer<ReserveRecord> {
         String rejectReason = parts[8].isEmpty() ? null : parts[8];
         LocalDateTime auditTime = parts[9].isEmpty() ? null : LocalDateTime.parse(parts[9]);
 
-        ReserveRecord record = new ReserveRecord(recordId, resourceId, applicantUsername,
+        ReserveRecord record = new ReserveRecord(recordId, resourceId, applicantUserId,
                 applyTime, reserveStartTime, reserveEndTime, status, remark);
         record.setRejectReason(rejectReason);
         record.setAuditTime(auditTime);
