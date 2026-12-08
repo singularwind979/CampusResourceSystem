@@ -3,6 +3,7 @@ package com.zhaoyuyang.crs.common;
 import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.OperationLogDao;
 import com.zhaoyuyang.crs.entity.OperationLogRecord;
+import com.zhaoyuyang.crs.util.ObjectReflectUtil;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -221,9 +222,13 @@ public final class LogAspect {
         record.setOperateTime(LocalDateTime.now());
         record.setMethodFullName(target.getClass().getSimpleName() + "." + method.getName());
         record.setOperationDesc(method.getAnnotation(OperationLog.class).value());
-        record.setParams(Arrays.toString(args));
+        record.setParams(serializeArgs(args));
         record.setResultInfo(outcome.isSuccess()
-                ? (method.getReturnType() == void.class ? "void" : String.valueOf(outcome.value))
+                ? (method.getReturnType() == void.class
+                        ? "void"
+                        : (outcome.value == null
+                                ? "null"
+                                : ObjectReflectUtil.objectToString(outcome.value)))
                 : "");
         record.setExceptionMsg(outcome.isFailure()
                 ? (outcome.thrown.getMessage() != null
@@ -231,6 +236,25 @@ public final class LogAspect {
                         : outcome.thrown.getClass().getName())
                 : "");
         return record;
+    }
+
+    /**
+     * Serializes invocation arguments into a {@code [a, b, c]} string. Each element
+     * is reflected via {@link ObjectReflectUtil}; {@code null} elements are shown
+     * literally so the log keeps the same shape as {@code Arrays.toString}.
+     *
+     * @param args the invocation arguments
+     * @return the bracketed, comma-separated argument description
+     */
+    private static String serializeArgs(Object[] args) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < args.length; i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(args[i] == null ? "null" : ObjectReflectUtil.objectToString(args[i]));
+        }
+        return sb.append("]").toString();
     }
 
     /**
