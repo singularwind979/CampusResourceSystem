@@ -1,5 +1,6 @@
 package com.zhaoyuyang.crs.service;
 
+import com.zhaoyuyang.crs.common.OperationLog;
 import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.ReserveRecordDao;
 import com.zhaoyuyang.crs.dao.ResourceDao;
@@ -154,6 +155,7 @@ public class ReserveRecordService {
      * @throws InvalidTimeException        if the time range is invalid
      * @throws TimeConflictException       if the time range conflicts with existing PASS reservations
      */
+    @OperationLog("Submit reservation")
     public void submitReservation(User student, int resourceId,
                                   LocalDateTime startTime, LocalDateTime endTime, String remark) {
         UserService.requireStudent(student);
@@ -204,6 +206,7 @@ public class ReserveRecordService {
      * @throws ResourceNotFoundException  if the reservation does not exist
      * @throws InvalidStatusException    if the current status cannot transition to CANCEL
      */
+    @OperationLog("Cancel reservation")
     public void cancelReservation(User student, int recordId) {
         UserService.requireStudent(student);
         requireReservationExists(recordId);
@@ -246,6 +249,7 @@ public class ReserveRecordService {
      * @throws InvalidStatusException    if the current status cannot transition to PASS
      * @throws ResourceOccupiedException if the resource cannot be occupied
      */
+    @OperationLog("Approve reservation")
     public void approveReservation(User admin, int recordId) {
         UserService.requireAdmin(admin);
         requireReservationExists(recordId);
@@ -269,6 +273,7 @@ public class ReserveRecordService {
      * @throws ResourceNotFoundException if the reservation does not exist
      * @throws InvalidStatusException    if the current status cannot transition to REJECT
      */
+    @OperationLog("Reject reservation")
     public void rejectReservation(User admin, int recordId, String rejectReason) {
         UserService.requireAdmin(admin);
         ValidationUtil.requireNonBlank(rejectReason, "Reject reason");

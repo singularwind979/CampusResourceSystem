@@ -1,5 +1,6 @@
 package com.zhaoyuyang.crs.service;
 
+import com.zhaoyuyang.crs.common.OperationLog;
 import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.UserDao;
 import com.zhaoyuyang.crs.entity.User;
@@ -120,6 +121,7 @@ public class UserService {
      * @throws UserNotFoundException    if the username does not exist
      * @throws PasswordMismatchException if the password is incorrect
      */
+    @OperationLog("User login")
     public User login(String username, String password) {
         ValidationUtil.requireNonBlank(username, "Username");
         ValidationUtil.requireNonBlank(password, "Password");
@@ -140,6 +142,7 @@ public class UserService {
      * @throws ParameterEmptyException   if username or password is blank
      * @throws UserAlreadyExistsException if a user with the same username already exists
      */
+    @OperationLog("User registration")
     public User register(String username, UserRole role, String password) {
         ValidationUtil.requireNonBlank(username, "Username");
         ValidationUtil.requireNonBlank(password, "Password");

@@ -37,16 +37,16 @@ public class ReserveRecordSerializer implements Serializer<ReserveRecord> {
      */
     @Override
     public String serialize(ReserveRecord obj) {
-        return obj.getRecordId() + "|"
-                + obj.getResourceId() + "|"
-                + obj.getApplicantUserId() + "|"
-                + obj.getApplyTime() + "|"
-                + obj.getReserveStartTime() + "|"
-                + obj.getReserveEndTime() + "|"
-                + obj.getStatus().name() + "|"
-                + (obj.getRemark() != null ? obj.getRemark() : "") + "|"
-                + (obj.getRejectReason() != null ? obj.getRejectReason() : "") + "|"
-                + (obj.getAuditTime() != null ? obj.getAuditTime().toString() : "");
+        return escape(String.valueOf(obj.getRecordId())) + "|"
+                + escape(String.valueOf(obj.getResourceId())) + "|"
+                + escape(String.valueOf(obj.getApplicantUserId())) + "|"
+                + escape(obj.getApplyTime().toString()) + "|"
+                + escape(obj.getReserveStartTime().toString()) + "|"
+                + escape(obj.getReserveEndTime().toString()) + "|"
+                + escape(obj.getStatus().name()) + "|"
+                + escape(obj.getRemark() != null ? obj.getRemark() : "") + "|"
+                + escape(obj.getRejectReason() != null ? obj.getRejectReason() : "") + "|"
+                + escape(obj.getAuditTime() != null ? obj.getAuditTime().toString() : "");
     }
 
     /**
@@ -59,20 +59,20 @@ public class ReserveRecordSerializer implements Serializer<ReserveRecord> {
      */
     @Override
     public ReserveRecord deserialize(String line) {
-        String[] parts = line.split("\\|", -1);
+        String[] parts = splitEscaped(line);
         if (parts.length < 10) {
             throw new IllegalArgumentException("Malformed reservation line: expected 10 fields, got " + parts.length);
         }
-        int recordId = Integer.parseInt(parts[0]);
-        int resourceId = Integer.parseInt(parts[1]);
-        int applicantUserId = Integer.parseInt(parts[2]);
-        LocalDateTime applyTime = LocalDateTime.parse(parts[3]);
-        LocalDateTime reserveStartTime = LocalDateTime.parse(parts[4]);
-        LocalDateTime reserveEndTime = LocalDateTime.parse(parts[5]);
-        ReserveStatus status = ReserveStatus.valueOf(parts[6]);
-        String remark = parts[7].isEmpty() ? null : parts[7];
-        String rejectReason = parts[8].isEmpty() ? null : parts[8];
-        LocalDateTime auditTime = parts[9].isEmpty() ? null : LocalDateTime.parse(parts[9]);
+        int recordId = Integer.parseInt(unescape(parts[0]));
+        int resourceId = Integer.parseInt(unescape(parts[1]));
+        int applicantUserId = Integer.parseInt(unescape(parts[2]));
+        LocalDateTime applyTime = LocalDateTime.parse(unescape(parts[3]));
+        LocalDateTime reserveStartTime = LocalDateTime.parse(unescape(parts[4]));
+        LocalDateTime reserveEndTime = LocalDateTime.parse(unescape(parts[5]));
+        ReserveStatus status = ReserveStatus.valueOf(unescape(parts[6]));
+        String remark = parts[7].isEmpty() ? null : unescape(parts[7]);
+        String rejectReason = parts[8].isEmpty() ? null : unescape(parts[8]);
+        LocalDateTime auditTime = parts[9].isEmpty() ? null : LocalDateTime.parse(unescape(parts[9]));
 
         ReserveRecord record = new ReserveRecord(recordId, resourceId, applicantUserId,
                 applyTime, reserveStartTime, reserveEndTime, status, remark);

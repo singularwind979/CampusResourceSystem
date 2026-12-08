@@ -2,10 +2,12 @@ package com.zhaoyuyang.crs.view;
 
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.util.PromptUtil;
+import com.zhaoyuyang.crs.controller.OperationLogController;
 import com.zhaoyuyang.crs.controller.ResourceController;
 import com.zhaoyuyang.crs.controller.ReserveRecordController;
 
 import com.zhaoyuyang.crs.entity.CampusResource;
+import com.zhaoyuyang.crs.entity.OperationLogRecord;
 import com.zhaoyuyang.crs.entity.ResourceStatDTO;
 import com.zhaoyuyang.crs.entity.ReserveRecord;
 import com.zhaoyuyang.crs.entity.StatusStatDTO;
@@ -39,7 +41,9 @@ public class AdminView {
             "9. Resource Reservation Statistics Report\n" +
             "10. Hot Resources TOP Ranking\n" +
             "11. All User Reservation Statistics\n" +
-            "12. Global Reservation Status Overview\n";
+            "12. Global Reservation Status Overview\n" +
+            "13. List All Operation Logs\n" +
+            "14. Search Operation Logs By Username\n";
 
     private static final String UPDATE_RESOURCE_MENU =
             "0. Save and exit\n" +
@@ -59,7 +63,7 @@ public class AdminView {
         System.out.println("Admin Menu:");
         while (true) {
             try {
-                int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ", 0, 12);
+                int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ", 0, 14);
                 switch (choice) {
                     case 0:
                         return;
@@ -98,6 +102,12 @@ public class AdminView {
                         break;
                     case 12:
                         statusOverviewMenu(user);
+                        break;
+                    case 13:
+                        listAllOperationLogsMenu(user);
+                        break;
+                    case 14:
+                        searchOperationLogsByUsernameMenu(user);
                         break;
                 }
             } catch (Exception e) {
@@ -336,6 +346,41 @@ public class AdminView {
         System.out.println("Total reservations: " + total);
         result.getData().forEach(System.out::println);
         System.out.println(result.getMessage());
+    }
+
+    /* ---- Operation log menus ---- */
+
+    private static void listAllOperationLogsMenu(User user) {
+        System.out.println("List All Operation Logs Menu:");
+        Result<List<OperationLogRecord>> result = OperationLogController.getAll(user);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
+        List<OperationLogRecord> logs = result.getData();
+        if (logs.isEmpty()) {
+            System.out.println("No operation logs found.");
+        } else {
+            logs.forEach(System.out::println);
+        }
+        System.out.println("List all operation logs completed.");
+    }
+
+    private static void searchOperationLogsByUsernameMenu(User user) {
+        System.out.println("Search Operation Logs By Username Menu:");
+        String username = PromptUtil.prompt("Please enter the username to search: ");
+        Result<List<OperationLogRecord>> result = OperationLogController.getByUsername(user, username);
+        if (result.isFail()) {
+            System.out.println(result.getMessage());
+            return;
+        }
+        List<OperationLogRecord> logs = result.getData();
+        if (logs.isEmpty()) {
+            System.out.println("No operation logs found for \"" + username + "\".");
+        } else {
+            logs.forEach(System.out::println);
+        }
+        System.out.println("Search operation logs completed.");
     }
 
 }

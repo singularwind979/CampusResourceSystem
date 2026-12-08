@@ -89,4 +89,26 @@ public final class FileUtil {
             System.err.println("Failed to save data: " + e.getMessage());
         }
     }
+
+    /**
+     * Appends a single line to the end of the file without truncating existing content.
+     * Used for append-only logs.
+     *
+     * @param filePath the path to the file to append to
+     * @param line     the line content to write (a newline is appended automatically)
+     */
+    public static void appendLine(Path filePath, String line) {
+        ensureFileExists(filePath);
+
+        // try-with-resources to ensure file is closed after writing
+        try (BufferedWriter writer = Files.newBufferedWriter(filePath,
+                StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.APPEND)) {
+            writer.write(line);
+            writer.newLine();
+        } catch (IOException e) {
+            System.err.println("Failed to append line: " + e.getMessage());
+        }
+    }
 }

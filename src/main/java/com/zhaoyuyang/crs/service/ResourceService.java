@@ -1,5 +1,6 @@
 package com.zhaoyuyang.crs.service;
 
+import com.zhaoyuyang.crs.common.OperationLog;
 import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.ReserveRecordDao;
 import com.zhaoyuyang.crs.dao.ResourceDao;
@@ -115,6 +116,7 @@ public class ResourceService {
      * @throws ParameterEmptyException    if any required field is blank or null
      * @throws ResourceAlreadyExistsException if a resource with the same id already exists
      */
+    @OperationLog("Add campus resource")
     public void addResource(User user, CampusResource newResource) {
         ValidationUtil.requireNonNull(user, "User");
         ValidationUtil.requireNonNull(newResource, "Resource");
@@ -140,6 +142,7 @@ public class ResourceService {
      * @throws ParameterEmptyException      if user or resource is null
      * @throws ResourceNotFoundException   if the resource does not exist
      */
+    @OperationLog("Update campus resource")
     public void updateResource(User user, CampusResource resource) {
         ValidationUtil.requireNonNull(user, "User");
         ValidationUtil.requireNonNull(resource, "Resource");
@@ -158,6 +161,7 @@ public class ResourceService {
      * @throws ResourceNotFoundException if the resource does not exist
      * @throws ResourceOccupiedException if the resource is occupied or has PASS reservations
      */
+    @OperationLog("Delete campus resource")
     public void deleteResource(User user, int id) {
         ValidationUtil.requireNonNull(user, "User");
         UserService.requireAdmin(user);

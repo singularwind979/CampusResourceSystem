@@ -34,4 +34,12 @@ public class DaoFactory {
     public static ReserveRecordDao getReserveRecordDao() {
         return ReserveRecordDao.getInstance();
     }
+
+    /**
+     * Returns the singleton {@link OperationLogDao}.
+     * @return OperationLogDao instance
+     */
+    public static OperationLogDao getOperationLogDao() {
+        return OperationLogDao.getInstance();
+    }
 }

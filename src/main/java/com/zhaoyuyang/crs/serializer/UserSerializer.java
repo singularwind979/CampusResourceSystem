@@ -36,11 +36,11 @@ public class UserSerializer implements Serializer<User> {
      */
     @Override
     public String serialize(User obj) {
-        return obj.getUserId() + "|"
-                + obj.getUsername() + "|"
-                + obj.getPassword() + "|"
-                + obj.getRole().name() + "|"
-                + obj.getRegisterTime().toString();
+        return escape(String.valueOf(obj.getUserId())) + "|"
+                + escape(obj.getUsername()) + "|"
+                + escape(obj.getPassword()) + "|"
+                + escape(obj.getRole().name()) + "|"
+                + escape(obj.getRegisterTime().toString());
     }
 
     /**
@@ -52,12 +52,12 @@ public class UserSerializer implements Serializer<User> {
      */
     @Override
     public User deserialize(String line) {
-        String[] parts = line.split("\\|");
-        int userId = Integer.parseInt(parts[0]);
-        String username = parts[1];
-        String password = parts[2];
-        UserRole role = UserRole.valueOf(parts[3].toUpperCase());
-        LocalDateTime registerTime = LocalDateTime.parse(parts[4]);
+        String[] parts = splitEscaped(line);
+        int userId = Integer.parseInt(unescape(parts[0]));
+        String username = unescape(parts[1]);
+        String password = unescape(parts[2]);
+        UserRole role = UserRole.valueOf(unescape(parts[3]).toUpperCase());
+        LocalDateTime registerTime = LocalDateTime.parse(unescape(parts[4]));
         return new User(userId, username, password, role, registerTime);
     }
 }

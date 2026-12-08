@@ -1,6 +1,7 @@
 package com.zhaoyuyang.crs.controller;
 
 import com.zhaoyuyang.crs.common.BusinessException;
+import com.zhaoyuyang.crs.common.LogAspect;
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.entity.CampusResource;
 import com.zhaoyuyang.crs.entity.User;
@@ -97,7 +98,7 @@ public final class ResourceController {
         try {
             ValidationUtil.requireNonNull(user, "User");
             ValidationUtil.requireNonNull(resource, "Resource");
-            resourceService.addResource(user, resource);
+            LogAspect.invoke(resourceService, "addResource", user.getUsername(), user, resource);
             return Result.success("Resource added successfully (id=" + resource.getId() + ")");
         } catch (PermissionDeniedException e) {
             return Result.fail("Permission denied: " + e.getMessage());
@@ -123,7 +124,7 @@ public final class ResourceController {
             ValidationUtil.requireNonNull(user, "User");
             ValidationUtil.requireNonNull(resource, "Resource");
             ValidationUtil.requirePositive(resource.getId(), "Resource id");
-            resourceService.updateResource(user, resource);
+            LogAspect.invoke(resourceService, "updateResource", user.getUsername(), user, resource);
             return Result.success("Resource updated successfully (id=" + resource.getId() + ")");
         } catch (PermissionDeniedException e) {
             return Result.fail("Permission denied: " + e.getMessage());
@@ -148,7 +149,7 @@ public final class ResourceController {
         try {
             ValidationUtil.requireNonNull(user, "User");
             ValidationUtil.requirePositive(id, "Resource id");
-            resourceService.deleteResource(user, id);
+            LogAspect.invoke(resourceService, "deleteResource", user.getUsername(), user, id);
             return Result.success("Resource deleted successfully (id=" + id + ")");
         } catch (PermissionDeniedException e) {
             return Result.fail("Permission denied: " + e.getMessage());

@@ -1,6 +1,7 @@
 package com.zhaoyuyang.crs.controller;
 
 import com.zhaoyuyang.crs.common.BusinessException;
+import com.zhaoyuyang.crs.common.LogAspect;
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.enums.UserRole;
@@ -34,7 +35,7 @@ public final class UserController {
      */
     public static Result<User> login(String username, String password) {
         try {
-            User user = userService.login(username, password);
+            User user = (User) LogAspect.invoke(userService, "login", username, username, password);
             return Result.success("Login successful, welcome " + user.getUsername(), user);
         } catch (UserNotFoundException e) {
             return Result.fail("Account not found: " + e.getMessage());
@@ -59,7 +60,7 @@ public final class UserController {
     public static Result<User> register(String username, UserRole role, String password) {
         try {
             ValidationUtil.requireNonNull(role, "Role");
-            User user = userService.register(username, role, password);
+            User user = (User) LogAspect.invoke(userService, "register", username, username, role, password);
             return Result.success("Registration successful", user);
         } catch (UserAlreadyExistsException e) {
             return Result.fail("Username already exists: " + e.getMessage());

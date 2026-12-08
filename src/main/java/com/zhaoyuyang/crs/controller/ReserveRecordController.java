@@ -1,6 +1,7 @@
 package com.zhaoyuyang.crs.controller;
 
 import com.zhaoyuyang.crs.common.BusinessException;
+import com.zhaoyuyang.crs.common.LogAspect;
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.entity.CampusResource;
 import com.zhaoyuyang.crs.entity.ResourceStatDTO;
@@ -69,7 +70,8 @@ public final class ReserveRecordController {
         }
 
         try {
-            reserveService.submitReservation(student, resourceId, start, end, remark);
+            LogAspect.invoke(reserveService, "submitReservation", student.getUsername(),
+                    student, resourceId, start, end, remark);
             return Result.success("Reservation submitted successfully, awaiting admin review");
         } catch (PermissionDeniedException e) {
             return Result.fail("Permission denied: " + e.getMessage());
@@ -117,7 +119,7 @@ public final class ReserveRecordController {
         try {
             ValidationUtil.requireNonNull(student, "Student");
             ValidationUtil.requirePositive(recordId, "Record id");
-            reserveService.cancelReservation(student, recordId);
+            LogAspect.invoke(reserveService, "cancelReservation", student.getUsername(), student, recordId);
             return Result.success("Reservation cancelled successfully");
         } catch (PermissionDeniedException e) {
             return Result.fail("Permission denied: " + e.getMessage());
@@ -162,7 +164,7 @@ public final class ReserveRecordController {
         try {
             ValidationUtil.requireNonNull(admin, "Admin");
             ValidationUtil.requirePositive(recordId, "Record id");
-            reserveService.approveReservation(admin, recordId);
+            LogAspect.invoke(reserveService, "approveReservation", admin.getUsername(), admin, recordId);
             return Result.success("Reservation approved successfully");
         } catch (PermissionDeniedException e) {
             return Result.fail("Permission denied: " + e.getMessage());
@@ -189,7 +191,7 @@ public final class ReserveRecordController {
             ValidationUtil.requireNonNull(admin, "Admin");
             ValidationUtil.requirePositive(recordId, "Record id");
             ValidationUtil.requireNonBlank(rejectReason, "Reject reason");
-            reserveService.rejectReservation(admin, recordId, rejectReason);
+            LogAspect.invoke(reserveService, "rejectReservation", admin.getUsername(), admin, recordId, rejectReason);
             return Result.success("Reservation rejected (reason: " + rejectReason + ")");
         } catch (PermissionDeniedException e) {
             return Result.fail("Permission denied: " + e.getMessage());
