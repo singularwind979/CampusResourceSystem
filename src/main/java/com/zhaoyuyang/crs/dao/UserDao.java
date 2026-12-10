@@ -6,6 +6,7 @@ import com.zhaoyuyang.crs.serializer.UserSerializer;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,11 +43,13 @@ public class UserDao implements Dao<User> {
     /**
      * Returns all users currently in the system.
      *
-     * @return an unmodifiable list of all users
+     * @return a snapshot copy of all users
      */
     @Override
     public List<User> findAll() {
-        return users;
+        synchronized (users) {
+            return new ArrayList<>(users);
+        }
     }
 
     /**
@@ -57,9 +60,11 @@ public class UserDao implements Dao<User> {
      */
     @Override
     public Optional<User> findById(int id) {
-        return users.stream()
-                .filter(u -> u.getUserId() == id)
-                .findFirst();
+        synchronized (users) {
+            return users.stream()
+                    .filter(u -> u.getUserId() == id)
+                    .findFirst();
+        }
     }
 
     /**
@@ -80,7 +85,9 @@ public class UserDao implements Dao<User> {
      */
     @Override
     public void add(User entity) {
-        users.add(entity);
+        synchronized (users) {
+            users.add(entity);
+        }
     }
 
     /**
@@ -90,7 +97,9 @@ public class UserDao implements Dao<User> {
      */
     @Override
     public void removeById(int id) {
-        users.removeIf(u -> u.getUserId() == id);
+        synchronized (users) {
+            users.removeIf(u -> u.getUserId() == id);
+        }
     }
 
     /**
@@ -98,7 +107,9 @@ public class UserDao implements Dao<User> {
      */
     @Override
     public void saveAll() {
-        FileUtil.saveAllData(PATH, users, UserSerializer.getInstance());
+        synchronized (users) {
+            FileUtil.saveAllData(PATH, users, UserSerializer.getInstance());
+        }
     }
 
     /**
@@ -108,10 +119,25 @@ public class UserDao implements Dao<User> {
      */
     @Override
     public int getMaxId() {
-        return users.stream()
-                .mapToInt(User::getUserId)
-                .max()
-                .orElse(0);
+        synchronized (users) {
+            return users.stream()
+                    .mapToInt(User::getUserId)
+                    .max()
+                    .orElse(0);
+        }
+    }
+
+    /**
+     * Assigns the next user id and adds the user in one atomic step, so concurrent
+     * registrations never produce duplicate user ids.
+     *
+     * @param entity the user to add; its userId is overwritten with the generated id
+     */
+    public void addWithNextId(User entity) {
+        synchronized (users) {
+            entity.setUserId(getMaxId() + 1);
+            users.add(entity);
+        }
     }
 
     /* ---- Convenience queries ---- */
@@ -123,9 +149,11 @@ public class UserDao implements Dao<User> {
      * @return an {@link Optional} containing the matching user, or empty if not found
      */
     public Optional<User> findByUsername(String username) {
-        return users.stream()
-                .filter(u -> u.getUsername().equals(username))
-                .findFirst();
+        synchronized (users) {
+            return users.stream()
+                    .filter(u -> u.getUsername().equals(username))
+                    .findFirst();
+        }
     }
 
     /**

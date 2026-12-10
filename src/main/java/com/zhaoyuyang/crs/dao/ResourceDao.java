@@ -7,6 +7,7 @@ import com.zhaoyuyang.crs.util.FileUtil;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -46,11 +47,13 @@ public class ResourceDao implements Dao<CampusResource> {
     /**
      * Returns all campus resources currently in the system.
      *
-     * @return an unmodifiable list of all resources
+     * @return a snapshot copy of all resources
      */
     @Override
     public List<CampusResource> findAll() {
-        return campusResources;
+        synchronized (campusResources) {
+            return new ArrayList<>(campusResources);
+        }
     }
 
     /**
@@ -61,9 +64,11 @@ public class ResourceDao implements Dao<CampusResource> {
      */
     @Override
     public Optional<CampusResource> findById(int id) {
-        return campusResources.stream()
-                .filter(r -> Objects.equals(r.getId(), id))
-                .findFirst();
+        synchronized (campusResources) {
+            return campusResources.stream()
+                    .filter(r -> Objects.equals(r.getId(), id))
+                    .findFirst();
+        }
     }
 
     /**
@@ -84,7 +89,9 @@ public class ResourceDao implements Dao<CampusResource> {
      */
     @Override
     public void add(CampusResource entity) {
-        campusResources.add(entity);
+        synchronized (campusResources) {
+            campusResources.add(entity);
+        }
     }
 
     /**
@@ -94,7 +101,9 @@ public class ResourceDao implements Dao<CampusResource> {
      */
     @Override
     public void removeById(int id) {
-        campusResources.removeIf(r -> r.getId() == id);
+        synchronized (campusResources) {
+            campusResources.removeIf(r -> r.getId() == id);
+        }
     }
 
     /**
@@ -102,7 +111,9 @@ public class ResourceDao implements Dao<CampusResource> {
      */
     @Override
     public void saveAll() {
-        FileUtil.saveAllData(PATH, campusResources, CampusResourceSerializer.getInstance());
+        synchronized (campusResources) {
+            FileUtil.saveAllData(PATH, campusResources, CampusResourceSerializer.getInstance());
+        }
     }
 
     /**
@@ -112,10 +123,12 @@ public class ResourceDao implements Dao<CampusResource> {
      */
     @Override
     public int getMaxId() {
-        return campusResources.stream()
-                .map(CampusResource::getId)
-                .max(Integer::compareTo)
-                .orElse(0);
+        synchronized (campusResources) {
+            return campusResources.stream()
+                    .map(CampusResource::getId)
+                    .max(Integer::compareTo)
+                    .orElse(0);
+        }
     }
 
     /* ---- Convenience queries ---- */
@@ -127,10 +140,12 @@ public class ResourceDao implements Dao<CampusResource> {
      * @return a sorted list of matching resources
      */
     public List<CampusResource> findByStatus(ResourceStatus status) {
-        return campusResources.stream()
-                .filter(r -> Objects.equals(r.getStatus(), status))
-                .sorted(Comparator.comparing(CampusResource::getId))
-                .collect(Collectors.toList());
+        synchronized (campusResources) {
+            return campusResources.stream()
+                    .filter(r -> Objects.equals(r.getStatus(), status))
+                    .sorted(Comparator.comparing(CampusResource::getId))
+                    .collect(Collectors.toList());
+        }
     }
 
 }

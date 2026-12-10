@@ -7,6 +7,7 @@ import com.zhaoyuyang.crs.serializer.ReserveRecordSerializer;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -45,11 +46,13 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
     /**
      * Returns all reservation records currently in the system.
      *
-     * @return an unmodifiable list of all reservation records
+     * @return a snapshot copy of all reservation records
      */
     @Override
     public List<ReserveRecord> findAll() {
-        return reserveRecords;
+        synchronized (reserveRecords) {
+            return new ArrayList<>(reserveRecords);
+        }
     }
 
     /**
@@ -60,9 +63,11 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      */
     @Override
     public Optional<ReserveRecord> findById(int id) {
-        return reserveRecords.stream()
-                .filter(r -> r.getRecordId() == id)
-                .findFirst();
+        synchronized (reserveRecords) {
+            return reserveRecords.stream()
+                    .filter(r -> r.getRecordId() == id)
+                    .findFirst();
+        }
     }
 
     /**
@@ -83,7 +88,9 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      */
     @Override
     public void add(ReserveRecord entity) {
-        reserveRecords.add(entity);
+        synchronized (reserveRecords) {
+            reserveRecords.add(entity);
+        }
     }
 
     /**
@@ -93,7 +100,9 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      */
     @Override
     public void removeById(int id) {
-        reserveRecords.removeIf(r -> r.getRecordId() == id);
+        synchronized (reserveRecords) {
+            reserveRecords.removeIf(r -> r.getRecordId() == id);
+        }
     }
 
     /**
@@ -101,7 +110,9 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      */
     @Override
     public void saveAll() {
-        FileUtil.saveAllData(PATH, reserveRecords, ReserveRecordSerializer.getInstance());
+        synchronized (reserveRecords) {
+            FileUtil.saveAllData(PATH, reserveRecords, ReserveRecordSerializer.getInstance());
+        }
     }
 
     /**
@@ -111,10 +122,25 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      */
     @Override
     public int getMaxId() {
-        return reserveRecords.stream()
-                .mapToInt(ReserveRecord::getRecordId)
-                .max()
-                .orElse(0);
+        synchronized (reserveRecords) {
+            return reserveRecords.stream()
+                    .mapToInt(ReserveRecord::getRecordId)
+                    .max()
+                    .orElse(0);
+        }
+    }
+
+    /**
+     * Assigns the next record id and adds the record in one atomic step, so concurrent
+     * submissions never produce duplicate record ids.
+     *
+     * @param entity the record to add; its recordId is overwritten with the generated id
+     */
+    public void addWithNextId(ReserveRecord entity) {
+        synchronized (reserveRecords) {
+            entity.setRecordId(getMaxId() + 1);
+            reserveRecords.add(entity);
+        }
     }
 
     /* ---- Convenience queries ---- */
@@ -126,10 +152,12 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      * @return a sorted list of reservations owned by that applicant
      */
     public List<ReserveRecord> findByApplicantId(int userId) {
-        return reserveRecords.stream()
-                .filter(r -> r.getApplicantUserId() == userId)
-                .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
-                .collect(Collectors.toList());
+        synchronized (reserveRecords) {
+            return reserveRecords.stream()
+                    .filter(r -> r.getApplicantUserId() == userId)
+                    .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
+                    .collect(Collectors.toList());
+        }
     }
 
     /**
@@ -139,9 +167,11 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      * @return {@code true} if a PASS reservation exists for that resource
      */
     public boolean hasPassReservation(int resourceId) {
-        return reserveRecords.stream()
-                .anyMatch(r -> r.getResourceId() == resourceId
-                        && r.getStatus() == ReserveStatus.PASS);
+        synchronized (reserveRecords) {
+            return reserveRecords.stream()
+                    .anyMatch(r -> r.getResourceId() == resourceId
+                            && r.getStatus() == ReserveStatus.PASS);
+        }
     }
 
     /**
@@ -151,10 +181,12 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      * @return a sorted list of matching reservations
      */
     public List<ReserveRecord> findByStatus(ReserveStatus target) {
-        return reserveRecords.stream()
-                .filter(r -> r.getStatus() == target)
-                .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
-                .collect(Collectors.toList());
+        synchronized (reserveRecords) {
+            return reserveRecords.stream()
+                    .filter(r -> r.getStatus() == target)
+                    .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
+                    .collect(Collectors.toList());
+        }
     }
 
     /**
@@ -168,11 +200,13 @@ public class ReserveRecordDao implements Dao<ReserveRecord> {
      * @return a sorted list of matching reservations
      */
     public List<ReserveRecord> search(Integer resourceId, Integer applicantId, ReserveStatus status) {
-        return reserveRecords.stream()
-                .filter(r -> resourceId == null || r.getResourceId() == resourceId)
-                .filter(r -> applicantId == null || r.getApplicantUserId() == applicantId)
-                .filter(r -> status == null || r.getStatus() == status)
-                .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
-                .collect(Collectors.toList());
+        synchronized (reserveRecords) {
+            return reserveRecords.stream()
+                    .filter(r -> resourceId == null || r.getResourceId() == resourceId)
+                    .filter(r -> applicantId == null || r.getApplicantUserId() == applicantId)
+                    .filter(r -> status == null || r.getStatus() == status)
+                    .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
+                    .collect(Collectors.toList());
+        }
     }
 }

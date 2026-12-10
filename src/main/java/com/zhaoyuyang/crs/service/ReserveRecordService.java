@@ -172,7 +172,6 @@ public class ReserveRecordService {
         requireNoTimeConflict(resourceId, startTime, endTime);
 
         ReserveRecord record = new ReserveRecord();
-        record.setRecordId(reserveDao.getMaxId() + 1);
         record.setResourceId(resourceId);
         record.setApplicantUserId(student.getUserId());
         record.setApplyTime(LocalDateTime.now());
@@ -180,7 +179,7 @@ public class ReserveRecordService {
         record.setReserveEndTime(endTime);
         record.setStatus(ReserveStatus.PENDING);
         record.setRemark(remark);
-        reserveDao.add(record);
+        reserveDao.addWithNextId(record);
         reserveDao.saveAll();
     }
 

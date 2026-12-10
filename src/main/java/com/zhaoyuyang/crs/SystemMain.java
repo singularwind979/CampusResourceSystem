@@ -1,5 +1,6 @@
 package com.zhaoyuyang.crs;
 
+import com.zhaoyuyang.crs.util.ThreadPoolUtil;
 import com.zhaoyuyang.crs.view.MainView;
 
 /**
@@ -26,5 +27,8 @@ public class SystemMain {
 
         // --- Main menu ---
         MainView.mainMenu();
+
+        // --- Shutdown the async thread pool ---
+        ThreadPoolUtil.shutdown();
     }
 }

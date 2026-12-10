@@ -4,6 +4,7 @@ import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.OperationLogDao;
 import com.zhaoyuyang.crs.entity.OperationLogRecord;
 import com.zhaoyuyang.crs.util.ObjectReflectUtil;
+import com.zhaoyuyang.crs.util.ThreadPoolUtil;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -198,7 +199,7 @@ public final class LogAspect {
                                   Object[] args, Outcome outcome) {
         try {
             OperationLogRecord record = buildRecord(target, method, operator, args, outcome);
-            logDao.append(record);
+            ThreadPoolUtil.execute(() -> logDao.append(record));
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -217,7 +218,6 @@ public final class LogAspect {
     private static OperationLogRecord buildRecord(Object target, Method method, String operator,
                                                   Object[] args, Outcome outcome) {
         OperationLogRecord record = new OperationLogRecord();
-        record.setLogId(logDao.getMaxId() + 1);
         record.setUsername(operator == null ? "anonymous" : operator);
         record.setOperateTime(LocalDateTime.now());
         record.setMethodFullName(target.getClass().getSimpleName() + "." + method.getName());

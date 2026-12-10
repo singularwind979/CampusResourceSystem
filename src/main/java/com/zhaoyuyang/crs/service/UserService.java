@@ -149,8 +149,8 @@ public class UserService {
         if (userDao.existsByUsername(username)) {
             throw new UserAlreadyExistsException("Username \"" + username + "\" is already taken");
         }
-        User newUser = new User(userDao.getMaxId() + 1, username, password, role, LocalDateTime.now());
-        userDao.add(newUser);
+        User newUser = new User(0, username, password, role, LocalDateTime.now());
+        userDao.addWithNextId(newUser);
         userDao.saveAll();
         return newUser;
     }

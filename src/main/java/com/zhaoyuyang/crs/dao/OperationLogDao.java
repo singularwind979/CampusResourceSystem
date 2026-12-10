@@ -6,6 +6,7 @@ import com.zhaoyuyang.crs.serializer.OperationLogSerializer;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -43,11 +44,13 @@ public class OperationLogDao implements Dao<OperationLogRecord> {
     /**
      * Returns all operation log records currently in the system.
      *
-     * @return an unmodifiable list of all operation log records
+     * @return a snapshot copy of all operation log records
      */
     @Override
     public List<OperationLogRecord> findAll() {
-        return operationLogs;
+        synchronized (operationLogs) {
+            return new ArrayList<>(operationLogs);
+        }
     }
 
     /**
@@ -58,9 +61,11 @@ public class OperationLogDao implements Dao<OperationLogRecord> {
      */
     @Override
     public Optional<OperationLogRecord> findById(int id) {
-        return operationLogs.stream()
-                .filter(log -> log.getLogId() == id)
-                .findFirst();
+        synchronized (operationLogs) {
+            return operationLogs.stream()
+                    .filter(log -> log.getLogId() == id)
+                    .findFirst();
+        }
     }
 
     /**
@@ -81,7 +86,9 @@ public class OperationLogDao implements Dao<OperationLogRecord> {
      */
     @Override
     public void add(OperationLogRecord entity) {
-        operationLogs.add(entity);
+        synchronized (operationLogs) {
+            operationLogs.add(entity);
+        }
     }
 
     /**
@@ -91,7 +98,9 @@ public class OperationLogDao implements Dao<OperationLogRecord> {
      */
     @Override
     public void removeById(int id) {
-        operationLogs.removeIf(log -> log.getLogId() == id);
+        synchronized (operationLogs) {
+            operationLogs.removeIf(log -> log.getLogId() == id);
+        }
     }
 
     /**
@@ -99,7 +108,9 @@ public class OperationLogDao implements Dao<OperationLogRecord> {
      */
     @Override
     public void saveAll() {
-        FileUtil.saveAllData(PATH, operationLogs, OperationLogSerializer.getInstance());
+        synchronized (operationLogs) {
+            FileUtil.saveAllData(PATH, operationLogs, OperationLogSerializer.getInstance());
+        }
     }
 
     /**
@@ -109,10 +120,12 @@ public class OperationLogDao implements Dao<OperationLogRecord> {
      */
     @Override
     public int getMaxId() {
-        return operationLogs.stream()
-                .mapToInt(OperationLogRecord::getLogId)
-                .max()
-                .orElse(0);
+        synchronized (operationLogs) {
+            return operationLogs.stream()
+                    .mapToInt(OperationLogRecord::getLogId)
+                    .max()
+                    .orElse(0);
+        }
     }
 
     /* ---- Convenience queries ---- */
@@ -124,8 +137,11 @@ public class OperationLogDao implements Dao<OperationLogRecord> {
      * @param record the log record to persist
      */
     public void append(OperationLogRecord record) {
-        operationLogs.add(record);
-        FileUtil.appendLine(PATH, OperationLogSerializer.getInstance().serialize(record));
+        synchronized (operationLogs) {
+            record.setLogId(getMaxId() + 1);
+            operationLogs.add(record);
+            FileUtil.appendLine(PATH, OperationLogSerializer.getInstance().serialize(record));
+        }
     }
 
     /**
@@ -135,8 +151,10 @@ public class OperationLogDao implements Dao<OperationLogRecord> {
      * @return a list of log records owned by that user
      */
     public List<OperationLogRecord> findByUsername(String username) {
-        return operationLogs.stream()
-                .filter(log -> username.equals(log.getUsername()))
-                .collect(Collectors.toList());
+        synchronized (operationLogs) {
+            return operationLogs.stream()
+                    .filter(log -> username.equals(log.getUsername()))
+                    .collect(Collectors.toList());
+        }
     }
 }
