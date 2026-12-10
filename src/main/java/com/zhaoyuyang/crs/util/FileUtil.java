@@ -57,7 +57,11 @@ public final class FileUtil {
                 StandardCharsets.UTF_8)) {
             String line;
             while ((line = reader.readLine()) != null) {
-                list.add(serializer.deserialize(line));
+                try {
+                    list.add(serializer.deserialize(line));
+                } catch (Exception e) {
+                    System.err.println("Skipped malformed data line: " + e.getMessage());
+                }
             }
         } catch (IOException e) {
             System.err.println("Failed to load data: " + e.getMessage());
