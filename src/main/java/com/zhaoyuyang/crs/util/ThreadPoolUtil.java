@@ -1,5 +1,8 @@
 package com.zhaoyuyang.crs.util;
 
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -40,10 +43,59 @@ public final class ThreadPoolUtil {
     }
 
     /**
-     * Shuts down the thread pool. No new tasks are accepted; already submitted
-     * tasks are allowed to finish.
+     * Submits a value-returning task for asynchronous execution and returns the
+     * future result. Use {@link #submitAndGet(Callable)} when the caller wants
+     * the result immediately.
+     *
+     * @param task the task to run asynchronously
+     * @param <T>  the result type
+     * @return a future representing the pending result
+     */
+    public static <T> Future<T> submit(Callable<T> task) {
+        return EXECUTOR.submit(task);
+    }
+
+    /**
+     * Submits a task to the thread pool and blocks the calling thread until it
+     * completes, returning the result. Any runtime exception thrown inside the
+     * task is unwrapped and rethrown, so callers keep the original failure
+     * semantics. This is used to offload read-only CPU work (e.g. statistics
+     * aggregation) onto pool threads without changing the synchronous contract.
+     *
+     * @param task the task to run asynchronously
+     * @param <T>  the result type
+     * @return the task result
+     */
+    public static <T> T submitAndGet(Callable<T> task) {
+        try {
+            return EXECUTOR.submit(task).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException) {
+                throw (RuntimeException) cause;
+            }
+            throw new RuntimeException(cause);
+        }
+    }
+
+    /**
+     * Shuts down the thread pool gracefully. No new tasks are accepted; already
+     * submitted tasks are allowed to finish. If they do not finish within the
+     * timeout, remaining tasks are interrupted so the process can exit without
+     * losing in-flight work unnecessarily.
      */
     public static void shutdown() {
         EXECUTOR.shutdown();
+        try {
+            if (!EXECUTOR.awaitTermination(5, TimeUnit.SECONDS)) {
+                EXECUTOR.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            EXECUTOR.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
     }
 }

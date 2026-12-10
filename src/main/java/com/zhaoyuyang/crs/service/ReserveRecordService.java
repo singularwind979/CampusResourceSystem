@@ -14,6 +14,7 @@ import com.zhaoyuyang.crs.entity.UserStatDTO;
 import com.zhaoyuyang.crs.enums.ReserveStatus;
 import com.zhaoyuyang.crs.enums.ResourceStatus;
 import com.zhaoyuyang.crs.exception.*;
+import com.zhaoyuyang.crs.util.ThreadPoolUtil;
 import com.zhaoyuyang.crs.util.ValidationUtil;
 
 import java.time.LocalDateTime;
@@ -331,26 +332,27 @@ public class ReserveRecordService {
      */
     public List<ResourceStatDTO> getResourceStatistics(User admin) {
         UserService.requireAdmin(admin);
+        return ThreadPoolUtil.submitAndGet(() -> {
+            Map<Integer, Map<ReserveStatus, Long>> grouped = reserveDao.findAll().stream()
+                    .collect(Collectors.groupingBy(ReserveRecord::getResourceId,
+                            Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting())));
 
-        Map<Integer, Map<ReserveStatus, Long>> grouped = reserveDao.findAll().stream()
-                .collect(Collectors.groupingBy(ReserveRecord::getResourceId,
-                        Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting())));
-
-        Map<Integer, String> names = resourceNameMap();
-        return grouped.entrySet().stream()
-                .map(entry -> {
-                    int resourceId = entry.getKey();
-                    Map<ReserveStatus, Long> counts = entry.getValue();
-                    String name = names.getOrDefault(resourceId, "[DELETED_RESOURCE]");
-                    long total = counts.values().stream().mapToLong(Long::longValue).sum();
-                    long pass = counts.getOrDefault(ReserveStatus.PASS, 0L);
-                    long reject = counts.getOrDefault(ReserveStatus.REJECT, 0L);
-                    long cancel = counts.getOrDefault(ReserveStatus.CANCEL, 0L);
-                    double rate = total == 0 ? 0.0 : (double) pass / total;
-                    return new ResourceStatDTO(resourceId, name, total, pass, reject, cancel, rate);
-                })
-                .sorted(Comparator.comparingLong(ResourceStatDTO::getPassCount).reversed())
-                .collect(Collectors.toList());
+            Map<Integer, String> names = resourceNameMap();
+            return grouped.entrySet().stream()
+                    .map(entry -> {
+                        int resourceId = entry.getKey();
+                        Map<ReserveStatus, Long> counts = entry.getValue();
+                        String name = names.getOrDefault(resourceId, "[DELETED_RESOURCE]");
+                        long total = counts.values().stream().mapToLong(Long::longValue).sum();
+                        long pass = counts.getOrDefault(ReserveStatus.PASS, 0L);
+                        long reject = counts.getOrDefault(ReserveStatus.REJECT, 0L);
+                        long cancel = counts.getOrDefault(ReserveStatus.CANCEL, 0L);
+                        double rate = total == 0 ? 0.0 : (double) pass / total;
+                        return new ResourceStatDTO(resourceId, name, total, pass, reject, cancel, rate);
+                    })
+                    .sorted(Comparator.comparingLong(ResourceStatDTO::getPassCount).reversed())
+                    .collect(Collectors.toList());
+        });
     }
 
     /**
@@ -387,25 +389,26 @@ public class ReserveRecordService {
      */
     public List<UserStatDTO> getUserStatistics(User admin) {
         UserService.requireAdmin(admin);
+        return ThreadPoolUtil.submitAndGet(() -> {
+            Map<Integer, Map<ReserveStatus, Long>> grouped = reserveDao.findAll().stream()
+                    .collect(Collectors.groupingBy(ReserveRecord::getApplicantUserId,
+                            Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting())));
 
-        Map<Integer, Map<ReserveStatus, Long>> grouped = reserveDao.findAll().stream()
-                .collect(Collectors.groupingBy(ReserveRecord::getApplicantUserId,
-                        Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting())));
-
-        Map<Integer, String> names = usernameMap();
-        return grouped.entrySet().stream()
-                .map(entry -> {
-                    int userId = entry.getKey();
-                    Map<ReserveStatus, Long> counts = entry.getValue();
-                    String name = names.getOrDefault(userId, "[DELETED_USER]");
-                    long total = counts.values().stream().mapToLong(Long::longValue).sum();
-                    long pass = counts.getOrDefault(ReserveStatus.PASS, 0L);
-                    long reject = counts.getOrDefault(ReserveStatus.REJECT, 0L);
-                    long cancel = counts.getOrDefault(ReserveStatus.CANCEL, 0L);
-                    return new UserStatDTO(userId, name, total, pass, reject, cancel);
-                })
-                .sorted(Comparator.comparingLong(UserStatDTO::getTotalApplyCount).reversed())
-                .collect(Collectors.toList());
+            Map<Integer, String> names = usernameMap();
+            return grouped.entrySet().stream()
+                    .map(entry -> {
+                        int userId = entry.getKey();
+                        Map<ReserveStatus, Long> counts = entry.getValue();
+                        String name = names.getOrDefault(userId, "[DELETED_USER]");
+                        long total = counts.values().stream().mapToLong(Long::longValue).sum();
+                        long pass = counts.getOrDefault(ReserveStatus.PASS, 0L);
+                        long reject = counts.getOrDefault(ReserveStatus.REJECT, 0L);
+                        long cancel = counts.getOrDefault(ReserveStatus.CANCEL, 0L);
+                        return new UserStatDTO(userId, name, total, pass, reject, cancel);
+                    })
+                    .sorted(Comparator.comparingLong(UserStatDTO::getTotalApplyCount).reversed())
+                    .collect(Collectors.toList());
+        });
     }
 
     /**
@@ -418,12 +421,13 @@ public class ReserveRecordService {
      */
     public List<StatusStatDTO> getStatusOverview(User admin) {
         UserService.requireAdmin(admin);
+        return ThreadPoolUtil.submitAndGet(() -> {
+            Map<ReserveStatus, Long> counts = reserveDao.findAll().stream()
+                    .collect(Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting()));
 
-        Map<ReserveStatus, Long> counts = reserveDao.findAll().stream()
-                .collect(Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting()));
-
-        return Arrays.stream(ReserveStatus.values())
-                .map(status -> new StatusStatDTO(status, counts.getOrDefault(status, 0L)))
-                .collect(Collectors.toList());
+            return Arrays.stream(ReserveStatus.values())
+                    .map(status -> new StatusStatDTO(status, counts.getOrDefault(status, 0L)))
+                    .collect(Collectors.toList());
+        });
     }
 }
