@@ -20,6 +20,8 @@ public class ReserveRecord {
     private LocalDateTime reserveEndTime;
     private ReserveStatus status;
     private String remark;
+    private String rejectReason;
+    private LocalDateTime auditTime;
 
     /**
      * Default constructor with no parameters.
@@ -116,8 +118,25 @@ public class ReserveRecord {
         this.remark = remark;
     }
 
+    public String getRejectReason() {
+        return rejectReason;
+    }
+
+    public void setRejectReason(String rejectReason) {
+        this.rejectReason = rejectReason;
+    }
+
+    public LocalDateTime getAuditTime() {
+        return auditTime;
+    }
+
+    public void setAuditTime(LocalDateTime auditTime) {
+        this.auditTime = auditTime;
+    }
+
     /**
-     * Returns a string representation of the reservation record.
+     * Returns a string representation of the reservation record, including
+     * audit metadata (reject reason and audit time) when present.
      *
      * @return a string in the format: "ReserveRecord{recordId=..., resourceId=..., ...}"
      */
@@ -132,6 +151,8 @@ public class ReserveRecord {
                 ", reserveEndTime=" + reserveEndTime +
                 ", status=" + status +
                 ", remark='" + remark + '\'' +
+                ", rejectReason='" + (rejectReason != null ? rejectReason : "") + '\'' +
+                ", auditTime=" + (auditTime != null ? auditTime : "null") +
                 '}';
     }
 }

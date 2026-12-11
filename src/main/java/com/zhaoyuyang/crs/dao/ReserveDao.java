@@ -84,6 +84,19 @@ public enum ReserveDao implements Dao<ReserveRecord> {
     }
 
     /**
+     * Filters reservation records by status, sorted by recordId ascending.
+     *
+     * @param target the status to filter by (e.g. {@link ReserveStatus#PENDING})
+     * @return a new list containing only records matching the target status
+     */
+    public List<ReserveRecord> findByStatus(ReserveStatus target) {
+        return reserveRecords.stream()
+                .filter(r -> r.getStatus() == target)
+                .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
+                .collect(Collectors.toList());
+    }
+
+    /**
      * Multi-condition search on reservations.
      * null parameters act as "skip this filter".
      * Results are sorted by recordId ascending.

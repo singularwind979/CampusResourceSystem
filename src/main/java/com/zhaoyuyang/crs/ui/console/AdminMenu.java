@@ -37,7 +37,8 @@ public class AdminMenu {
             "4. Delete Resource\n" +
             "5. List All Reservations\n" +
             "6. Review Reservation\n" +
-            "7. Search Reservations\n";
+            "7. Search Reservations\n" +
+            "8. List Pending Reservations\n";
 
     /**
      * Update resource sub-menu.
@@ -58,7 +59,7 @@ public class AdminMenu {
         System.out.println("Admin Menu:");
         while (true) {
             try {
-                int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ", 0, 7);
+                int choice = PromptUtil.promptInt(ADMIN_MENU + "Please enter your choice: ", 0, 8);
                 switch (choice) {
                     case 0:
                         return;
@@ -82,6 +83,9 @@ public class AdminMenu {
                         break;
                     case 7:
                         searchReservationsMenu(user);
+                        break;
+                    case 8:
+                        listPendingReservationsMenu(user);
                         break;
                 }
             } catch (BusinessException e) {
@@ -204,6 +208,22 @@ public class AdminMenu {
     }
 
     /**
+     * List pending (PENDING only) reservations sub-menu.
+     * @param user the logged-in admin user
+     */
+    private static void listPendingReservationsMenu(User user) {
+        System.out.println("List Pending Reservations Menu:");
+        Result<List<ReserveRecord>> result = ReserveService.getPendingReservations(user);
+        List<ReserveRecord> reservations = result.getData();
+        if (reservations.isEmpty()) {
+            System.out.println("No pending reservations found.");
+        } else {
+            reservations.forEach(System.out::println);
+        }
+        System.out.println("List pending reservations completed.");
+    }
+
+    /**
      * Review reservation sub-menu.
      * @param user the logged-in admin user
      */
@@ -215,7 +235,8 @@ public class AdminMenu {
         if ("approve".equals(action)) {
             result = ReserveService.approveReservation(user, recordId);
         } else if ("reject".equals(action)) {
-            result = ReserveService.rejectReservation(user, recordId);
+            String rejectReason = PromptUtil.prompt("Please enter the reject reason: ");
+            result = ReserveService.rejectReservation(user, recordId, rejectReason);
         } else {
             System.out.println("Invalid action. Please enter 'approve' or 'reject'.");
             return;

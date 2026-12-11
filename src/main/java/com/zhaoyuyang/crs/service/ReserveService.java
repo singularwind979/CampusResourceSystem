@@ -63,16 +63,21 @@ public final class ReserveService {
         }
     }
 
-    private static void requirePendingOrPass(ReserveRecord record) {
-        if (record.getStatus() != ReserveStatus.PENDING && record.getStatus() != ReserveStatus.PASS) {
-            throw new InvalidStatusException("Only PENDING or PASS reservations can be cancelled");
+    /**
+     * Unified state-transition gate for the reservation state machine.
+     * Delegates legality checks to {@link ReserveStatus#canTransitionTo};
+     * throws {@link InvalidStatusException} and leaves the record untouched on failure.
+     * This is the single point through which reservation status mutations flow.
+     *
+     * @param record the record to mutate
+     * @param target the target status
+     */
+    private static void transitionStatus(ReserveRecord record, ReserveStatus target) {
+        if (!record.getStatus().canTransitionTo(target)) {
+            throw new InvalidStatusException("Illegal status transition for reservation "
+                    + record.getRecordId() + ": " + record.getStatus() + " -> " + target);
         }
-    }
-
-    private static void requirePending(ReserveRecord record) {
-        if (record.getStatus() != ReserveStatus.PENDING) {
-            throw new InvalidStatusException("Only PENDING reservations can be reviewed");
-        }
+        record.setStatus(target);
     }
 
     /* ---- Student operations ---- */
@@ -89,7 +94,8 @@ public final class ReserveService {
         }
         CampusResource resource = resourceResult.getData();
         if (resource.getStatus() != ResourceStatus.AVAILABLE) {
-            return Result.fail("Resource is not available for reservation");
+            throw new ResourceOccupiedException("Resource " + resourceId
+                    + " is not available for reservation (current: " + resource.getStatus() + ")");
         }
         requireTimeValid(startTime, endTime);
         requireNoTimeConflict(resourceId, startTime, endTime);
@@ -118,16 +124,13 @@ public final class ReserveService {
         requireReservationExists(recordId);
         ReserveRecord record = findReservationById(recordId).getData();
         requireReservationOwnership(record, student.getUsername());
-        requirePendingOrPass(record);
 
-        if (record.getStatus() == ReserveStatus.PASS) {
-            Result<CampusResource> resourceResult = ResourceService.findResourceById(record.getResourceId());
-            if (resourceResult.isSuccess()) {
-                resourceResult.getData().setStatus(ResourceStatus.AVAILABLE);
-                ResourceService.persistResources();
-            }
+        ReserveStatus previousStatus = record.getStatus();
+        transitionStatus(record, ReserveStatus.CANCEL);
+
+        if (previousStatus == ReserveStatus.PASS) {
+            ResourceService.release(record.getResourceId());
         }
-        record.setStatus(ReserveStatus.CANCEL);
         ReserveDao.INSTANCE.saveAll();
         return Result.success("Reservation cancelled successfully");
     }
@@ -145,27 +148,33 @@ public final class ReserveService {
         UserService.requireAdmin(admin);
         requireReservationExists(recordId);
         ReserveRecord record = findReservationById(recordId).getData();
-        requirePending(record);
 
-        record.setStatus(ReserveStatus.PASS);
-        Result<CampusResource> resourceResult = ResourceService.findResourceById(record.getResourceId());
-        if (resourceResult.isSuccess()) {
-            resourceResult.getData().setStatus(ResourceStatus.OCCUPIED);
-            ResourceService.persistResources();
-        }
+        transitionStatus(record, ReserveStatus.PASS);
+        record.setAuditTime(LocalDateTime.now());
+        ResourceService.occupy(record.getResourceId());
+
         ReserveDao.INSTANCE.saveAll();
         return Result.success("Reservation approved successfully");
     }
 
-    public static Result<Void> rejectReservation(User admin, int recordId) {
+    public static Result<Void> rejectReservation(User admin, int recordId, String rejectReason) {
         UserService.requireAdmin(admin);
+        ValidationUtil.requireNonBlank(rejectReason, "Reject reason");
         requireReservationExists(recordId);
         ReserveRecord record = findReservationById(recordId).getData();
-        requirePending(record);
 
-        record.setStatus(ReserveStatus.REJECT);
+        transitionStatus(record, ReserveStatus.REJECT);
+        record.setRejectReason(rejectReason);
+        record.setAuditTime(LocalDateTime.now());
+        // resource status unchanged: reject does not occupy
+
         ReserveDao.INSTANCE.saveAll();
-        return Result.success("Reservation rejected successfully");
+        return Result.success("Reservation rejected successfully (reason: " + rejectReason + ")");
+    }
+
+    public static Result<List<ReserveRecord>> getPendingReservations(User admin) {
+        UserService.requireAdmin(admin);
+        return Result.success(ReserveDao.INSTANCE.findByStatus(ReserveStatus.PENDING));
     }
 
     public static Result<List<ReserveRecord>> searchReservations(Integer resourceId,

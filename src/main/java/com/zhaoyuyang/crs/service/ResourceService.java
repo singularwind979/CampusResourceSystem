@@ -181,8 +181,50 @@ public final class ResourceService {
     }
 
     /**
+     * Occupies the given resource (AVAILABLE -> OCCUPIED).
+     * Intended to be called from {@code ReserveService} after admin approval.
+     *
+     * @param resourceId id of the resource to occupy
+     * @throws ResourceOccupiedException if the resource does not exist or is not AVAILABLE
+     */
+    public static void occupy(int resourceId) {
+        Result<CampusResource> res = findResourceById(resourceId);
+        if (!res.isSuccess()) {
+            throw new ResourceOccupiedException(res.getMessage());
+        }
+        CampusResource resource = res.getData();
+        if (resource.getStatus() != ResourceStatus.AVAILABLE) {
+            throw new ResourceOccupiedException("Resource " + resourceId
+                    + " is not AVAILABLE, cannot occupy (current: " + resource.getStatus() + ")");
+        }
+        resource.setStatus(ResourceStatus.OCCUPIED);
+        ResourceDao.INSTANCE.saveAll();
+    }
+
+    /**
+     * Releases the given resource (OCCUPIED -> AVAILABLE).
+     * Intended to be called from {@code ReserveService} when a PASS reservation is cancelled.
+     *
+     * @param resourceId id of the resource to release
+     * @throws InvalidStatusException if the resource does not exist or is not OCCUPIED
+     */
+    public static void release(int resourceId) {
+        Result<CampusResource> res = findResourceById(resourceId);
+        if (!res.isSuccess()) {
+            throw new InvalidStatusException(res.getMessage());
+        }
+        CampusResource resource = res.getData();
+        if (resource.getStatus() != ResourceStatus.OCCUPIED) {
+            throw new InvalidStatusException("Resource " + resourceId
+                    + " is not OCCUPIED, cannot release (current: " + resource.getStatus() + ")");
+        }
+        resource.setStatus(ResourceStatus.AVAILABLE);
+        ResourceDao.INSTANCE.saveAll();
+    }
+
+    /**
      * Persists the current list of resources to disk.
-     * Exposed for cross-service resource state changes.
+     * Exposed for cross-service resource state changes that bypass occupy/release.
      */
     public static void persistResources() {
         ResourceDao.INSTANCE.saveAll();
