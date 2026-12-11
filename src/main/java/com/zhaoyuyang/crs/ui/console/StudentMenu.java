@@ -1,12 +1,12 @@
-package com.zhaoyuyang.crs.menu;
+package com.zhaoyuyang.crs.ui.console;
 
 import com.zhaoyuyang.crs.entity.ReserveRecord;
 import com.zhaoyuyang.crs.entity.ResourceStatus;
 import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.exception.BusinessException;
-import com.zhaoyuyang.crs.manager.ReserveManager;
-import com.zhaoyuyang.crs.manager.ResourceManager;
+import com.zhaoyuyang.crs.service.ReserveService;
+import com.zhaoyuyang.crs.service.ResourceService;
 import com.zhaoyuyang.crs.util.PromptUtil;
 
 import java.time.LocalDateTime;
@@ -68,7 +68,7 @@ public class StudentMenu {
      */
     private static void listAllAvailableResourcesMenu() {
         System.out.println("List All Available Resources Menu:");
-        ResourceManager.getAllResourcesByStatus(ResourceStatus.AVAILABLE)
+        ResourceService.getAllResourcesByStatus(ResourceStatus.AVAILABLE)
                 .getData()
                 .forEach(System.out::println);
         System.out.println("List all available resources completed.");
@@ -83,7 +83,7 @@ public class StudentMenu {
         LocalDateTime startTime = PromptUtil.promptDateTime("Please enter the start time (yyyy-MM-ddTHH:mm): ");
         LocalDateTime endTime = PromptUtil.promptDateTime("Please enter the end time (yyyy-MM-ddTHH:mm): ");
         String remark = PromptUtil.prompt("Please enter the remark: ");
-        Result<Void> result = ReserveManager.submitReservation(user, resourceId, startTime, endTime, remark);
+        Result<Void> result = ReserveService.submitReservation(user, resourceId, startTime, endTime, remark);
         System.out.println(result.getMessage());
     }
 
@@ -92,7 +92,7 @@ public class StudentMenu {
      */
     private static void myReservationsMenu(User user) {
         System.out.println("My Reservations Menu:");
-        Result<List<ReserveRecord>> result = ReserveManager.getMyReservations(user);
+        Result<List<ReserveRecord>> result = ReserveService.getMyReservations(user);
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");
@@ -108,7 +108,7 @@ public class StudentMenu {
     private static void cancelReservationMenu(User user) {
         System.out.println("Cancel Reservation Menu:");
         int recordId = PromptUtil.promptInt("Please enter the reservation record id: ");
-        Result<Void> result = ReserveManager.cancelReservation(user, recordId);
+        Result<Void> result = ReserveService.cancelReservation(user, recordId);
         System.out.println(result.getMessage());
     }
 }

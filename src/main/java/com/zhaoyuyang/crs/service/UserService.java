@@ -1,26 +1,23 @@
-package com.zhaoyuyang.crs.manager;
+package com.zhaoyuyang.crs.service;
 
+import com.zhaoyuyang.crs.dao.UserDao;
 import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.entity.UserRole;
 import com.zhaoyuyang.crs.exception.*;
-import com.zhaoyuyang.crs.util.FileUtil;
-import com.zhaoyuyang.crs.util.UserSerializer;
 import com.zhaoyuyang.crs.util.ValidationUtil;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
-import java.util.List;
 
-public final class UserManager {
+/**
+ * Business service layer for user operations.
+ * Handles authentication, registration and permission checks,
+ * delegating persistence to the user DAO and returning unified {@link Result} outcomes.
+ */
+public final class UserService {
 
-    private UserManager() {
+    private UserService() {
     }
-
-    private static final Path USER_PATH = Paths.get("data/user.txt");
-
-    private static final List<User> users = FileUtil.loadAllData(USER_PATH, UserSerializer.INSTANCE);
 
     public static boolean isAdmin(User user) {
         return user != null && UserRole.ADMIN.equals(user.getRole());
@@ -56,9 +53,7 @@ public final class UserManager {
      * @return Result containing the matching User, or Result.fail if not found
      */
     public static Result<User> findByUsername(String username) {
-        return users.stream()
-                .filter(u -> u.getUsername().equals(username))
-                .findFirst()
+        return UserDao.INSTANCE.findByUsername(username)
                 .map(Result::success)
                 .orElseGet(() -> Result.fail("User \"" + username + "\" not found"));
     }
@@ -73,8 +68,8 @@ public final class UserManager {
      * @throws PasswordMismatchException if the password does not match the stored value
      */
     public static Result<User> login(String username, String password) {
-        requireNonBlank(username, "Username");
-        requireNonBlank(password, "Password");
+        ValidationUtil.requireNonBlank(username, "Username");
+        ValidationUtil.requireNonBlank(password, "Password");
         requireUserExists(username);
         User user = findByUsername(username).getData();
         requirePasswordMatches(user, password);
@@ -91,12 +86,12 @@ public final class UserManager {
      * @throws UserAlreadyExistsException if a user with the same username already exists
      */
     public static Result<User> register(String username, UserRole role, String password) {
-        requireNonBlank(username, "Username");
-        requireNonBlank(password, "Password");
+        ValidationUtil.requireNonBlank(username, "Username");
+        ValidationUtil.requireNonBlank(password, "Password");
         requireUserNotExists(username);
-        User newUser = new User(username, password, role, LocalDateTime.now());
-        users.add(newUser);
-        persistUser();
+        User newUser = new User(UserDao.INSTANCE.getMaxId() + 1, username, password, role, LocalDateTime.now());
+        UserDao.INSTANCE.add(newUser);
+        UserDao.INSTANCE.saveAll();
         return Result.success("Registration successful", newUser);
     }
 
@@ -106,7 +101,7 @@ public final class UserManager {
      * @throws UserNotFoundException if no user with the given username exists
      */
     private static void requireUserExists(String username) {
-        if (findByUsername(username).isFail()) {
+        if (!UserDao.INSTANCE.existsByUsername(username)) {
             throw new UserNotFoundException("User \"" + username + "\" not found");
         }
     }
@@ -117,7 +112,7 @@ public final class UserManager {
      * @throws UserAlreadyExistsException if a user with the same username already exists
      */
     private static void requireUserNotExists(String username) {
-        if (findByUsername(username).isSuccess()) {
+        if (UserDao.INSTANCE.existsByUsername(username)) {
             throw new UserAlreadyExistsException("Username \"" + username + "\" is already taken");
         }
     }
@@ -132,16 +127,5 @@ public final class UserManager {
         if (!user.getPassword().equals(password)) {
             throw new PasswordMismatchException("Password mismatch for user \"" + user.getUsername() + "\"");
         }
-    }
-
-    private static void requireNonBlank(String value, String fieldName) {
-        ValidationUtil.requireNonBlank(value, fieldName);
-    }
-
-    /**
-     * Persists the current list of users to disk.
-     */
-    private static void persistUser() {
-        FileUtil.saveAllData(USER_PATH, users, UserSerializer.INSTANCE);
     }
 }

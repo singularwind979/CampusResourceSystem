@@ -14,6 +14,7 @@ public class User {
     /**
      * Fields of the user.
      */
+    private int userId;
     private String username;
     private String password;
     private UserRole role;
@@ -27,16 +28,26 @@ public class User {
 
     /**
      * Constructor with parameters.
+     * @param userId the unique identifier of the user
      * @param username the username of the user
      * @param password the password of the user
      * @param role the role of the user
      * @param registerTime the register time of the user
      */
-    public User(String username, String password, UserRole role, LocalDateTime registerTime) {
+    public User(int userId, String username, String password, UserRole role, LocalDateTime registerTime) {
+        this.userId = userId;
         this.username = username;
         this.password = password;
         this.role = role;
         this.registerTime = registerTime;
+    }
+
+    public int getUserId() {
+        return userId;
+    }
+
+    public void setUserId(int userId) {
+        this.userId = userId;
     }
 
     public String getUsername() {
@@ -55,7 +66,7 @@ public class User {
         this.password = password;
     }
 
-public UserRole getRole() {
+    public UserRole getRole() {
         return role;
     }
 
@@ -78,7 +89,8 @@ public UserRole getRole() {
     @Override
     public String toString() {
         return "User{" +
-                "username='" + username + '\'' +
+                "userId=" + userId +
+                ", username='" + username + '\'' +
                 ", role=" + role +
                 ", registerTime=" + registerTime +
                 '}';

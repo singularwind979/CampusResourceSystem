@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.menu;
+package com.zhaoyuyang.crs.ui.console;
 
 import com.zhaoyuyang.crs.entity.CampusResource;
 import com.zhaoyuyang.crs.entity.ReserveRecord;
@@ -8,8 +8,8 @@ import com.zhaoyuyang.crs.entity.ResourceType;
 import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.exception.BusinessException;
-import com.zhaoyuyang.crs.manager.ReserveManager;
-import com.zhaoyuyang.crs.manager.ResourceManager;
+import com.zhaoyuyang.crs.service.ReserveService;
+import com.zhaoyuyang.crs.service.ResourceService;
 import com.zhaoyuyang.crs.util.PromptUtil;
 
 import java.util.List;
@@ -96,7 +96,7 @@ public class AdminMenu {
      */
     private static void listAllResourcesMenu(User user) {
         System.out.println("List All Resources Menu:");
-        ResourceManager.getAllResources(user).getData().forEach(System.out::println);
+        ResourceService.getAllResources(user).getData().forEach(System.out::println);
         System.out.println("List all resources completed.");
     }
 
@@ -107,7 +107,7 @@ public class AdminMenu {
     private static void updateResourceMenu(User user) {
         System.out.println("Update Resource Menu:");
         int id = PromptUtil.promptInt("Please enter the resource id: ");
-        Result<CampusResource> result = ResourceManager.findResourceById(id);
+        Result<CampusResource> result = ResourceService.findResourceById(id);
         if (result.isFail()) {
             System.out.println(result.getMessage());
             return;
@@ -119,13 +119,13 @@ public class AdminMenu {
             switch (choice) {
                 case 0:
                     if (modified) {
-                        Result<Void> updateResult = ResourceManager.updateResource(user, resource);
+                        Result<Void> updateResult = ResourceService.updateResource(user, resource);
                         System.out.println(updateResult.getMessage());
                     }
                     return;
                 case 1:
                     resource.setName(PromptUtil.promptValid("Please enter the resource name: ",
-                            ResourceManager::isValidResourceName, "Invalid resource name. Please enter again."));
+                            ResourceService::isValidResourceName, "Invalid resource name. Please enter again."));
                     modified = true;
                     break;
                 case 2:
@@ -142,12 +142,12 @@ public class AdminMenu {
                     break;
                 case 4:
                     resource.setLocation(PromptUtil.promptValid("Please enter the resource location: ",
-                            ResourceManager::isValidResourceLocation, "Location cannot be empty. Please enter again."));
+                            ResourceService::isValidResourceLocation, "Location cannot be empty. Please enter again."));
                     modified = true;
                     break;
                 case 5:
                     resource.setDescription(PromptUtil.promptValid("Please enter the resource description: ",
-                            ResourceManager::isValidResourceDescription, "Description cannot be empty. Please enter again."));
+                            ResourceService::isValidResourceDescription, "Description cannot be empty. Please enter again."));
                     modified = true;
                     break;
             }
@@ -161,18 +161,18 @@ public class AdminMenu {
     private static void addResourceMenu(User user) {
         System.out.println("Add Resource Menu:");
         CampusResource resource = new CampusResource();
-        resource.setId(ResourceManager.getMaxId() + 1);
+        resource.setId(ResourceService.getMaxId() + 1);
         resource.setName(PromptUtil.promptValid("Please enter the resource name: ",
-                ResourceManager::isValidResourceName, "Invalid resource name. Please enter again."));
+                ResourceService::isValidResourceName, "Invalid resource name. Please enter again."));
         resource.setType(
                 PromptUtil.promptEnum("Please enter the resource type(classroom/lab/equipment/venue): ",
                         ResourceType.class));
-resource.setStatus(ResourceStatus.AVAILABLE);
+        resource.setStatus(ResourceStatus.AVAILABLE);
         resource.setLocation(PromptUtil.promptValid("Please enter the resource location: ",
-                ResourceManager::isValidResourceLocation, "Location cannot be empty. Please enter again."));
+                ResourceService::isValidResourceLocation, "Location cannot be empty. Please enter again."));
         resource.setDescription(PromptUtil.promptValid("Please enter the resource description: ",
-                ResourceManager::isValidResourceDescription, "Description cannot be empty. Please enter again."));
-        Result<Void> result = ResourceManager.addResource(user, resource);
+                ResourceService::isValidResourceDescription, "Description cannot be empty. Please enter again."));
+        Result<Void> result = ResourceService.addResource(user, resource);
         System.out.println(result.getMessage());
     }
 
@@ -183,7 +183,7 @@ resource.setStatus(ResourceStatus.AVAILABLE);
     private static void deleteResourceMenu(User user) {
         System.out.println("Delete Resource Menu:");
         int id = PromptUtil.promptInt("Please enter the resource id: ");
-        Result<Void> result = ResourceManager.deleteResource(user, id);
+        Result<Void> result = ResourceService.deleteResource(user, id);
         System.out.println(result.getMessage());
     }
 
@@ -193,7 +193,7 @@ resource.setStatus(ResourceStatus.AVAILABLE);
      */
     private static void listAllReservationsMenu(User user) {
         System.out.println("List All Reservations Menu:");
-        Result<List<ReserveRecord>> result = ReserveManager.getAllReservations(user);
+        Result<List<ReserveRecord>> result = ReserveService.getAllReservations(user);
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");
@@ -213,9 +213,9 @@ resource.setStatus(ResourceStatus.AVAILABLE);
         String action = PromptUtil.prompt("Approve or Reject? (approve/reject): ").trim().toLowerCase();
         Result<Void> result;
         if ("approve".equals(action)) {
-            result = ReserveManager.approveReservation(user, recordId);
+            result = ReserveService.approveReservation(user, recordId);
         } else if ("reject".equals(action)) {
-            result = ReserveManager.rejectReservation(user, recordId);
+            result = ReserveService.rejectReservation(user, recordId);
         } else {
             System.out.println("Invalid action. Please enter 'approve' or 'reject'.");
             return;
@@ -245,7 +245,7 @@ resource.setStatus(ResourceStatus.AVAILABLE);
                 return;
             }
         }
-        Result<List<ReserveRecord>> result = ReserveManager.searchReservations(resourceId, applicant, status);
+        Result<List<ReserveRecord>> result = ReserveService.searchReservations(resourceId, applicant, status);
         List<ReserveRecord> reservations = result.getData();
         if (reservations.isEmpty()) {
             System.out.println("No reservations found.");

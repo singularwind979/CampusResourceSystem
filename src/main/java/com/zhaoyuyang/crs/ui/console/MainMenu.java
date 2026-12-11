@@ -1,10 +1,10 @@
-package com.zhaoyuyang.crs.menu;
+package com.zhaoyuyang.crs.ui.console;
 
 import com.zhaoyuyang.crs.entity.Result;
 import com.zhaoyuyang.crs.entity.User;
 import com.zhaoyuyang.crs.entity.UserRole;
 import com.zhaoyuyang.crs.exception.BusinessException;
-import com.zhaoyuyang.crs.manager.UserManager;
+import com.zhaoyuyang.crs.service.UserService;
 import com.zhaoyuyang.crs.util.PromptUtil;
 
 /**
@@ -55,14 +55,14 @@ public class MainMenu {
      */
     public static void loginMenu() {
         System.out.println("Login Menu:");
-        Result<User> result = UserManager.login(
-                PromptUtil.promptValid("Please enter your username: ", UserManager::isValidUsername, "Invalid username."),
-                PromptUtil.promptValid("Please enter your password: ", UserManager::isValidPassword, "Invalid password."));
+        Result<User> result = UserService.login(
+                PromptUtil.promptValid("Please enter your username: ", UserService::isValidUsername, "Invalid username."),
+                PromptUtil.promptValid("Please enter your password: ", UserService::isValidPassword, "Invalid password."));
         User user = result.getData();
         System.out.println(result.getMessage() + " Welcome " + user.getUsername() + ".");
-        if (UserManager.isAdmin(user)) {
+        if (UserService.isAdmin(user)) {
             AdminMenu.adminMenu(user);
-        } else if (UserManager.isStudent(user)) {
+        } else if (UserService.isStudent(user)) {
             StudentMenu.studentMenu(user);
         }
     }
@@ -72,10 +72,10 @@ public class MainMenu {
      */
     public static void registerMenu() {
         System.out.println("Register Menu:");
-        Result<User> result = UserManager.register(
-                PromptUtil.promptValid("Please enter your username: ", UserManager::isValidUsername, "Invalid username."),
+        Result<User> result = UserService.register(
+                PromptUtil.promptValid("Please enter your username: ", UserService::isValidUsername, "Invalid username."),
                 PromptUtil.promptEnum("Please enter your role: ", UserRole.class),
-                PromptUtil.promptValid("Please enter your password: ", UserManager::isValidPassword, "Invalid password."));
+                PromptUtil.promptValid("Please enter your password: ", UserService::isValidPassword, "Invalid password."));
         User newUser = result.getData();
         System.out.println(result.getMessage() + " Welcome " + newUser.getUsername() + ".");
     }

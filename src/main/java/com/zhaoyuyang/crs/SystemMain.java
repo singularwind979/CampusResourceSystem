@@ -1,6 +1,6 @@
 package com.zhaoyuyang.crs;
 
-import com.zhaoyuyang.crs.menu.MainMenu;
+import com.zhaoyuyang.crs.ui.console.MainMenu;
 
 /**
  * The entry point of the Campus Resource System (CRS).

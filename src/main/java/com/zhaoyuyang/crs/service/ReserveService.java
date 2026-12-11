@@ -1,36 +1,30 @@
-package com.zhaoyuyang.crs.manager;
+package com.zhaoyuyang.crs.service;
 
+import com.zhaoyuyang.crs.dao.ReserveDao;
 import com.zhaoyuyang.crs.entity.*;
 import com.zhaoyuyang.crs.exception.*;
-import com.zhaoyuyang.crs.util.FileUtil;
-import com.zhaoyuyang.crs.util.ReserveRecordSerializer;
 import com.zhaoyuyang.crs.util.ValidationUtil;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-public final class ReserveManager {
+/**
+ * Business service layer for reservation operations.
+ * Coordinates student submission, admin review and resource state linkage,
+ * delegating persistence to the reservation DAO and returning unified {@link Result} outcomes.
+ */
+public final class ReserveService {
 
-    private ReserveManager() {
+    private ReserveService() {
     }
-
-    private static final Path RESERVE_PATH = Paths.get("data/reserve.txt");
-
-    private static final List<ReserveRecord> reserveRecords =
-            FileUtil.loadAllData(RESERVE_PATH, ReserveRecordSerializer.INSTANCE);
 
     /* ---- ID generation ---- */
 
     private static int getMaxRecordId() {
-        return reserveRecords.stream()
-                .mapToInt(ReserveRecord::getRecordId)
-                .max()
-                .orElse(0);
+        return ReserveDao.INSTANCE.getMaxId();
     }
 
     /* ---- Helpers ---- */
@@ -45,11 +39,10 @@ public final class ReserveManager {
     }
 
     private static void requireNoTimeConflict(int resourceId, LocalDateTime startTime,
-                                              LocalDateTime endTime, int excludeRecordId) {
-        boolean conflict = reserveRecords.stream()
+                                              LocalDateTime endTime) {
+        boolean conflict = ReserveDao.INSTANCE.findAll().stream()
                 .filter(r -> r.getResourceId() == resourceId)
                 .filter(r -> r.getStatus() == ReserveStatus.PASS)
-                .filter(r -> excludeRecordId == 0 || r.getRecordId() != excludeRecordId)
                 .anyMatch(r -> r.getReserveStartTime().isBefore(endTime)
                         && r.getReserveEndTime().isAfter(startTime));
         if (conflict) {
@@ -59,7 +52,7 @@ public final class ReserveManager {
     }
 
     private static void requireReservationExists(int recordId) {
-        if (findReservationById(recordId).isFail()) {
+        if (!ReserveDao.INSTANCE.existsById(recordId)) {
             throw new ResourceNotFoundException("Reservation record " + recordId + " not found");
         }
     }
@@ -86,11 +79,11 @@ public final class ReserveManager {
 
     public static Result<Void> submitReservation(User student, int resourceId,
                                                  LocalDateTime startTime, LocalDateTime endTime, String remark) {
-        UserManager.requireStudent(student);
+        UserService.requireStudent(student);
         ValidationUtil.requireNonNull(student, "Student");
         ValidationUtil.requireNonBlank(remark, "Remark");
 
-        Result<CampusResource> resourceResult = ResourceManager.findResourceById(resourceId);
+        Result<CampusResource> resourceResult = ResourceService.findResourceById(resourceId);
         if (resourceResult.isFail()) {
             return Result.fail(resourceResult.getMessage());
         }
@@ -99,7 +92,7 @@ public final class ReserveManager {
             return Result.fail("Resource is not available for reservation");
         }
         requireTimeValid(startTime, endTime);
-        requireNoTimeConflict(resourceId, startTime, endTime, 0);
+        requireNoTimeConflict(resourceId, startTime, endTime);
 
         ReserveRecord record = new ReserveRecord();
         record.setRecordId(getMaxRecordId() + 1);
@@ -110,102 +103,81 @@ public final class ReserveManager {
         record.setReserveEndTime(endTime);
         record.setStatus(ReserveStatus.PENDING);
         record.setRemark(remark);
-        reserveRecords.add(record);
-        persistReserve();
+        ReserveDao.INSTANCE.add(record);
+        ReserveDao.INSTANCE.saveAll();
         return Result.success("Reservation submitted successfully, pending admin review");
     }
 
     public static Result<List<ReserveRecord>> getMyReservations(User student) {
-        UserManager.requireStudent(student);
-        return Result.success(reserveRecords.stream()
-                .filter(r -> r.getApplicantUsername().equals(student.getUsername()))
-                .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
-                .collect(Collectors.toList()));
+        UserService.requireStudent(student);
+        return Result.success(ReserveDao.INSTANCE.findByApplicant(student.getUsername()));
     }
 
     public static Result<Void> cancelReservation(User student, int recordId) {
-        UserManager.requireStudent(student);
+        UserService.requireStudent(student);
         requireReservationExists(recordId);
         ReserveRecord record = findReservationById(recordId).getData();
         requireReservationOwnership(record, student.getUsername());
         requirePendingOrPass(record);
 
         if (record.getStatus() == ReserveStatus.PASS) {
-            Result<CampusResource> resourceResult = ResourceManager.findResourceById(record.getResourceId());
+            Result<CampusResource> resourceResult = ResourceService.findResourceById(record.getResourceId());
             if (resourceResult.isSuccess()) {
                 resourceResult.getData().setStatus(ResourceStatus.AVAILABLE);
-                ResourceManager.persistResource();
+                ResourceService.persistResources();
             }
         }
         record.setStatus(ReserveStatus.CANCEL);
-        persistReserve();
+        ReserveDao.INSTANCE.saveAll();
         return Result.success("Reservation cancelled successfully");
     }
 
     /* ---- Admin operations ---- */
 
     public static Result<List<ReserveRecord>> getAllReservations(User admin) {
-        UserManager.requireAdmin(admin);
-        return Result.success(reserveRecords.stream()
+        UserService.requireAdmin(admin);
+        return Result.success(ReserveDao.INSTANCE.findAll().stream()
                 .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
                 .collect(Collectors.toList()));
     }
 
     public static Result<Void> approveReservation(User admin, int recordId) {
-        UserManager.requireAdmin(admin);
+        UserService.requireAdmin(admin);
         requireReservationExists(recordId);
         ReserveRecord record = findReservationById(recordId).getData();
         requirePending(record);
 
         record.setStatus(ReserveStatus.PASS);
-        Result<CampusResource> resourceResult = ResourceManager.findResourceById(record.getResourceId());
+        Result<CampusResource> resourceResult = ResourceService.findResourceById(record.getResourceId());
         if (resourceResult.isSuccess()) {
             resourceResult.getData().setStatus(ResourceStatus.OCCUPIED);
-            ResourceManager.persistResource();
+            ResourceService.persistResources();
         }
-        persistReserve();
+        ReserveDao.INSTANCE.saveAll();
         return Result.success("Reservation approved successfully");
     }
 
     public static Result<Void> rejectReservation(User admin, int recordId) {
-        UserManager.requireAdmin(admin);
+        UserService.requireAdmin(admin);
         requireReservationExists(recordId);
         ReserveRecord record = findReservationById(recordId).getData();
         requirePending(record);
 
         record.setStatus(ReserveStatus.REJECT);
-        persistReserve();
+        ReserveDao.INSTANCE.saveAll();
         return Result.success("Reservation rejected successfully");
     }
 
     public static Result<List<ReserveRecord>> searchReservations(Integer resourceId,
                                                                  String applicant, ReserveStatus status) {
-        return Result.success(reserveRecords.stream()
-                .filter(r -> resourceId == null || r.getResourceId() == resourceId)
-                .filter(r -> applicant == null || applicant.isEmpty()
-                        || r.getApplicantUsername().equals(applicant))
-                .filter(r -> status == null || r.getStatus() == status)
-                .sorted(Comparator.comparingInt(ReserveRecord::getRecordId))
-                .collect(Collectors.toList()));
-    }
-
-    public static boolean hasPassReservation(int resourceId) {
-        return reserveRecords.stream()
-                .anyMatch(r -> r.getResourceId() == resourceId
-                        && r.getStatus() == ReserveStatus.PASS);
+        return Result.success(ReserveDao.INSTANCE.search(resourceId, applicant, status));
     }
 
     /* ---- Internal ---- */
 
     private static Result<ReserveRecord> findReservationById(int recordId) {
-        return reserveRecords.stream()
-                .filter(r -> r.getRecordId() == recordId)
-                .findFirst()
+        return ReserveDao.INSTANCE.findById(recordId)
                 .map(Result::success)
                 .orElseGet(() -> Result.fail("Reservation record " + recordId + " not found"));
-    }
-
-    private static void persistReserve() {
-        FileUtil.saveAllData(RESERVE_PATH, reserveRecords, ReserveRecordSerializer.INSTANCE);
     }
 }

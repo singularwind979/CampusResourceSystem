@@ -19,7 +19,8 @@ public enum UserSerializer implements Serializer<User> {
      */
     @Override
     public String serialize(User obj) {
-        return obj.getUsername() + "|"
+        return obj.getUserId() + "|"
+                + obj.getUsername() + "|"
                 + obj.getPassword() + "|"
                 + obj.getRole().name() + "|"
                 + obj.getRegisterTime().toString();
@@ -33,10 +34,11 @@ public enum UserSerializer implements Serializer<User> {
     @Override
     public User deserialize(String line) {
         String[] parts = line.split("\\|");
-        String username = parts[0];
-        String password = parts[1];
-        UserRole role = UserRole.valueOf(parts[2].toUpperCase());
-        LocalDateTime registerTime = LocalDateTime.parse(parts[3]);
-        return new User(username, password, role, registerTime);
+        int userId = Integer.parseInt(parts[0]);
+        String username = parts[1];
+        String password = parts[2];
+        UserRole role = UserRole.valueOf(parts[3].toUpperCase());
+        LocalDateTime registerTime = LocalDateTime.parse(parts[4]);
+        return new User(userId, username, password, role, registerTime);
     }
 }
