@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.view;
+package com.zhaoyuyang.crs.view.console.menu;
 
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.util.PromptUtil;
@@ -15,9 +15,9 @@ import java.util.List;
  * Student menu view for the Campus Resource System (CRS).
  * Handles student reservation IO.
  */
-public class StudentView {
+public class StudentMenu {
 
-    private StudentView() {
+    private StudentMenu() {
     }
 
     private static final String STUDENT_MENU =

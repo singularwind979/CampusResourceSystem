@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.common;
+package com.zhaoyuyang.crs.aop;
 
 import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.OperationLogDao;

@@ -1,6 +1,6 @@
 package com.zhaoyuyang.crs.service;
 
-import com.zhaoyuyang.crs.common.OperationLog;
+import com.zhaoyuyang.crs.aop.OperationLog;
 import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.UserDao;
 import com.zhaoyuyang.crs.entity.User;

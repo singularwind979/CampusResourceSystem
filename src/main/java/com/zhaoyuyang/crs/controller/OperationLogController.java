@@ -1,6 +1,6 @@
 package com.zhaoyuyang.crs.controller;
 
-import com.zhaoyuyang.crs.common.BusinessException;
+import com.zhaoyuyang.crs.exception.BusinessException;
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.entity.OperationLogRecord;
 import com.zhaoyuyang.crs.entity.User;

@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.view;
+package com.zhaoyuyang.crs.view.console.menu;
 
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.util.PromptUtil;
@@ -8,11 +8,11 @@ import com.zhaoyuyang.crs.controller.ReserveRecordController;
 
 import com.zhaoyuyang.crs.entity.CampusResource;
 import com.zhaoyuyang.crs.entity.OperationLogRecord;
-import com.zhaoyuyang.crs.entity.ResourceStatDTO;
+import com.zhaoyuyang.crs.dto.ResourceStatDTO;
 import com.zhaoyuyang.crs.entity.ReserveRecord;
-import com.zhaoyuyang.crs.entity.StatusStatDTO;
+import com.zhaoyuyang.crs.dto.StatusStatDTO;
 import com.zhaoyuyang.crs.entity.User;
-import com.zhaoyuyang.crs.entity.UserStatDTO;
+import com.zhaoyuyang.crs.dto.UserStatDTO;
 import com.zhaoyuyang.crs.enums.ReserveStatus;
 import com.zhaoyuyang.crs.enums.ResourceStatus;
 import com.zhaoyuyang.crs.enums.ResourceType;
@@ -23,9 +23,9 @@ import java.util.List;
  * Admin menu view for the Campus Resource System (CRS).
  * Handles admin resource management and reservation review IO.
  */
-public class AdminView {
+public class AdminMenu {
 
-    private AdminView() {
+    private AdminMenu() {
     }
 
     private static final String ADMIN_MENU =

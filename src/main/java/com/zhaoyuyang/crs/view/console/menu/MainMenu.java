@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.view;
+package com.zhaoyuyang.crs.view.console.menu;
 
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.util.PromptUtil;
@@ -10,9 +10,9 @@ import com.zhaoyuyang.crs.enums.UserRole;
  * Main entry view for the Campus Resource System (CRS).
  * Handles initial login and registration flow.
  */
-public class MainView {
+public class MainMenu {
 
-    private MainView() {
+    private MainMenu() {
     }
 
     private static final String MAIN_MENU =
@@ -61,9 +61,9 @@ public class MainView {
         User user = result.getData();
         System.out.println(result.getMessage() + " Welcome " + user.getUsername() + ".");
         if (UserController.isAdmin(user)) {
-            AdminView.adminMenu(user);
+            AdminMenu.adminMenu(user);
         } else if (UserController.isStudent(user)) {
-            StudentView.studentMenu(user);
+            StudentMenu.studentMenu(user);
         }
     }
 

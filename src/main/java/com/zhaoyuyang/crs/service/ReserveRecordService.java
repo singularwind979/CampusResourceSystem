@@ -1,16 +1,16 @@
 package com.zhaoyuyang.crs.service;
 
-import com.zhaoyuyang.crs.common.OperationLog;
+import com.zhaoyuyang.crs.aop.OperationLog;
 import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.ReserveRecordDao;
 import com.zhaoyuyang.crs.dao.ResourceDao;
 import com.zhaoyuyang.crs.dao.UserDao;
 import com.zhaoyuyang.crs.entity.CampusResource;
-import com.zhaoyuyang.crs.entity.ResourceStatDTO;
+import com.zhaoyuyang.crs.dto.ResourceStatDTO;
 import com.zhaoyuyang.crs.entity.ReserveRecord;
-import com.zhaoyuyang.crs.entity.StatusStatDTO;
+import com.zhaoyuyang.crs.dto.StatusStatDTO;
 import com.zhaoyuyang.crs.entity.User;
-import com.zhaoyuyang.crs.entity.UserStatDTO;
+import com.zhaoyuyang.crs.dto.UserStatDTO;
 import com.zhaoyuyang.crs.enums.ReserveStatus;
 import com.zhaoyuyang.crs.enums.ResourceStatus;
 import com.zhaoyuyang.crs.exception.*;
@@ -322,7 +322,7 @@ public class ReserveRecordService {
     /**
      * Aggregates reservation statistics per resource using Stream grouping.
      * Resource names are resolved through an id-to-name map built in a single Stream pass;
-     * a deleted resource is reported with the placeholder name "[DELETED_RESOURCE]".
+     * a deleted resource is reported with the placeholder name "?.
      * One {@link ResourceStatDTO} is produced per resource id found in the records,
      * sorted by pass count descending so the hottest resources appear first.
      *
@@ -379,7 +379,7 @@ public class ReserveRecordService {
     /**
      * Aggregates reservation statistics per applicant user id using Stream grouping.
      * Usernames are resolved through an id-to-name map built in a single Stream pass;
-     * a deleted user is reported with the placeholder name "[DELETED_RESOURCE]".
+     * a deleted user is reported with the placeholder name "?.
      * One {@link UserStatDTO} is produced per user id found in the records,
      * sorted by total applications descending so the most active users appear first.
      *

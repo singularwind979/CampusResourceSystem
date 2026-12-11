@@ -1,6 +1,6 @@
 package com.zhaoyuyang.crs.service;
 
-import com.zhaoyuyang.crs.common.OperationLog;
+import com.zhaoyuyang.crs.aop.OperationLog;
 import com.zhaoyuyang.crs.dao.DaoFactory;
 import com.zhaoyuyang.crs.dao.ReserveRecordDao;
 import com.zhaoyuyang.crs.dao.ResourceDao;
@@ -40,35 +40,7 @@ public class ResourceService {
     private final ResourceDao resourceDao = DaoFactory.getResourceDao();
     private final ReserveRecordDao reserveRecordDao = DaoFactory.getReserveRecordDao();
 
-    /**
-     * Validates whether a resource name is non-null and non-empty.
-     *
-     * @param name the resource name to validate
-     * @return {@code true} if the name is valid
-     */
-    public static boolean isValidResourceName(String name) {
-        return name != null && !name.isEmpty();
-    }
-
-    /**
-     * Validates whether a resource location is non-null and non-empty.
-     *
-     * @param location the resource location to validate
-     * @return {@code true} if the location is valid
-     */
-    public static boolean isValidResourceLocation(String location) {
-        return location != null && !location.isEmpty();
-    }
-
-    /**
-     * Validates whether a resource description is non-null and non-empty.
-     *
-     * @param description the resource description to validate
-     * @return {@code true} if the description is valid
-     */
-    public static boolean isValidResourceDescription(String description) {
-        return description != null && !description.isEmpty();
-    }
+    
 
     /**
      * Looks up a resource by its id.

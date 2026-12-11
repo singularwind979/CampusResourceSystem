@@ -1,7 +1,7 @@
 package com.zhaoyuyang.crs.controller;
 
-import com.zhaoyuyang.crs.common.BusinessException;
-import com.zhaoyuyang.crs.common.LogAspect;
+import com.zhaoyuyang.crs.exception.BusinessException;
+import com.zhaoyuyang.crs.aop.LogAspect;
 import com.zhaoyuyang.crs.common.Result;
 import com.zhaoyuyang.crs.entity.CampusResource;
 import com.zhaoyuyang.crs.entity.User;
@@ -171,7 +171,7 @@ public final class ResourceController {
      * @return {@code true} if the name is valid
      */
     public static boolean isValidName(String name) {
-        return ResourceService.isValidResourceName(name);
+        return name != null && !name.trim().isEmpty();
     }
 
     /**
@@ -181,7 +181,7 @@ public final class ResourceController {
      * @return {@code true} if the location is valid
      */
     public static boolean isValidLocation(String location) {
-        return ResourceService.isValidResourceLocation(location);
+        return location != null && !location.trim().isEmpty();
     }
 
     /**
@@ -191,6 +191,6 @@ public final class ResourceController {
      * @return {@code true} if the description is valid
      */
     public static boolean isValidDescription(String desc) {
-        return ResourceService.isValidResourceDescription(desc);
+        return desc != null && !desc.trim().isEmpty();
     }
 }

@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.common;
+package com.zhaoyuyang.crs.exception;
 
 /**
  * BusinessException class.

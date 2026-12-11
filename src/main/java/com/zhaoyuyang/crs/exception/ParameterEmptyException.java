@@ -1,6 +1,6 @@
 package com.zhaoyuyang.crs.exception;
 
-import com.zhaoyuyang.crs.common.BusinessException;
+import com.zhaoyuyang.crs.exception.BusinessException;
 
 /**
  * ParameterEmptyException class.

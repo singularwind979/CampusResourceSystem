@@ -1,86 +1,83 @@
-package com.zhaoyuyang.crs.entity;
+package com.zhaoyuyang.crs.dto;
 
 /**
- * ResourceStatDTO - aggregated reservation statistics for one resource.
+ * UserStatDTO - aggregated reservation statistics for one applicant.
  * Produced at query time by streaming aggregation on {@link ReserveRecord}
  * collections; it is a pure data-transfer object and is never persisted.
  */
-public class ResourceStatDTO {
+public class UserStatDTO {
 
-    private int resourceId;
-    private String resourceName;
+    private int userId;
+    private String username;
     private long totalApplyCount;
     private long passCount;
     private long rejectCount;
     private long cancelCount;
-    private double passRate;
 
     /**
      * Default constructor with no parameters.
      */
-    public ResourceStatDTO() {
+    public UserStatDTO() {
     }
 
     /**
      * Constructor with all fields.
      *
-     * @param resourceId      the resource id
-     * @param resourceName    the resource name, or "" if the resource no longer exists
-     * @param totalApplyCount total reservation applications for this resource
+     * @param userId          the applicant user id (primary key)
+     * @param username        the applicant username, or "? if the user no longer exists
+     * @param totalApplyCount total reservations submitted by this applicant
      * @param passCount       number of approved reservations
      * @param rejectCount     number of rejected reservations
      * @param cancelCount     number of canceled reservations
-     * @param passRate        approval rate in [0, 1]; 0 when totalApplyCount is 0
      */
-    public ResourceStatDTO(int resourceId, String resourceName, long totalApplyCount,
-                           long passCount, long rejectCount, long cancelCount, double passRate) {
-        this.resourceId = resourceId;
-        this.resourceName = resourceName;
+    public UserStatDTO(int userId, String username, long totalApplyCount,
+                       long passCount, long rejectCount, long cancelCount) {
+        this.userId = userId;
+        this.username = username;
         this.totalApplyCount = totalApplyCount;
         this.passCount = passCount;
         this.rejectCount = rejectCount;
         this.cancelCount = cancelCount;
-        this.passRate = passRate;
     }
 
     /**
-     * Returns the resource id.
+     * Returns the applicant user id.
      *
-     * @return the resource id
+     * @return the user id
      */
-    public int getResourceId() {
-        return resourceId;
+    public int getUserId() {
+        return userId;
     }
 
     /**
-     * Sets the resource id.
+     * Sets the applicant user id.
      *
-     * @param resourceId the new resource id
+     * @param userId the new user id
      */
-    public void setResourceId(int resourceId) {
-        this.resourceId = resourceId;
+    public void setUserId(int userId) {
+        this.userId = userId;
     }
 
     /**
-     * Returns the resource name.
+     * Returns the applicant username.
      *
-     * @return the resource name, or "" if the resource was deleted
+     * @return the username, or "[DELETED_USER]" if the user was deleted
      */
-    public String getResourceName() {
-        return resourceName;
+    public String getUsername() {
+        return username;
     }
 
     /**
-     * Sets the resource name.
+     * Sets the applicant username.
      *
-     * @param resourceName the new resource name
+     * @param username the new username
      */
-    public void setResourceName(String resourceName) {
-        this.resourceName = resourceName;
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     /**
-     * Returns the total number of reservation applications.
+     * Returns the total number of reservations submitted.
      *
      * @return total apply count
      */
@@ -89,7 +86,7 @@ public class ResourceStatDTO {
     }
 
     /**
-     * Sets the total number of reservation applications.
+     * Sets the total number of reservations submitted.
      *
      * @param totalApplyCount the new total apply count
      */
@@ -152,38 +149,19 @@ public class ResourceStatDTO {
     }
 
     /**
-     * Returns the approval rate: passCount / totalApplyCount.
-     *
-     * @return the approval rate in [0, 1]; 0 when totalApplyCount is 0
-     */
-    public double getPassRate() {
-        return passRate;
-    }
-
-    /**
-     * Sets the approval rate.
-     *
-     * @param passRate the new approval rate
-     */
-    public void setPassRate(double passRate) {
-        this.passRate = passRate;
-    }
-
-    /**
      * Returns a string representation of this statistics record.
      *
      * @return a formatted statistics summary
      */
     @Override
     public String toString() {
-        return "ResourceStatDTO{" +
-                "resourceId=" + resourceId +
-                ", resourceName='" + resourceName + '\'' +
+        return "UserStatDTO{" +
+                "userId=" + userId +
+                ", username='" + username + '\'' +
                 ", totalApplyCount=" + totalApplyCount +
                 ", passCount=" + passCount +
                 ", rejectCount=" + rejectCount +
                 ", cancelCount=" + cancelCount +
-                ", passRate=" + String.format("%.2f%%", passRate * 100) +
                 '}';
     }
 }

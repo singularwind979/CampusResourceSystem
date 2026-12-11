@@ -1,4 +1,4 @@
-package com.zhaoyuyang.crs.entity;
+package com.zhaoyuyang.crs.dto;
 
 import com.zhaoyuyang.crs.enums.ReserveStatus;
 
